@@ -18,6 +18,7 @@ import { useRoutineToday, routineSteps } from "../routines/RoutinesView.jsx";
 import { routineMinutes } from "../routines/programs.js";
 import { WeightSheet } from "../body/BodyView.jsx";
 import StepPlayer from "../../components/StepPlayer.jsx";
+import WeekSheet from "./WeekSheet.jsx";
 import { Check as CheckBox, Chips } from "../../components/ui.jsx";
 import { Sparkline } from "../../components/charts.jsx";
 import { SyncBadge } from "../settings/SyncPanel.jsx";
@@ -108,12 +109,14 @@ export default function TodayPage() {
       {/* box 1 — training: pick what you did + one check */}
       <div className="card hero area-train stack" style={{ gap: 10 }}>
         <div className="hstack">
+          <button className="hstack grow" style={{ background: "none", border: 0, color: "inherit", textAlign: "left", padding: 0, cursor: "pointer" }} onClick={() => setSheet("week")} aria-label="Open this week">
           <span className="icon-tile"><Dumbbell size={18} /></span>
           <div className="grow">
-            <div className="eyebrow">Training · {doneWeek}/{planned} this week</div>
+            <div className="eyebrow">Training · {doneWeek}/{planned} this week <ChevronRight size={11} style={{ verticalAlign: -1 }} /></div>
             <div className="h2">{kindInfo ? kindInfo.name : day ? `${day.name} day` : "Rest day"}</div>
             <div className="small muted">{kindInfo ? (kind === planKind ? day.focus : kindInfo.focus) : day ? day.focus : "Recover — or pick what you did."}</div>
           </div>
+          </button>
           <button className="todo-check" onClick={toggleTrained} data-on={trained ? "1" : undefined} aria-pressed={trained} aria-label={trained ? "Training done" : "Mark training done"}>
             <Check size={22} strokeWidth={3} />
           </button>
@@ -124,12 +127,14 @@ export default function TodayPage() {
       {/* box 2 — separate extra cardio session: pick + one check */}
       <div className="card hero area-cardio stack" style={{ gap: 10 }}>
         <div className="hstack">
+          <button className="hstack grow" style={{ background: "none", border: 0, color: "inherit", textAlign: "left", padding: 0, cursor: "pointer" }} onClick={() => setSheet("week")} aria-label="Open this week">
           <span className="icon-tile"><Flame size={18} /></span>
           <div className="grow">
-            <div className="eyebrow">Extra cardio</div>
+            <div className="eyebrow">Extra cardio <ChevronRight size={11} style={{ verticalAlign: -1 }} /></div>
             <div className="h2">{pick ? CARDIO_PRESETS[pick].name : cardioDone ? "Cardio done" : "Separate session"}</div>
             <div className="small muted">{quickLog ? logSummary(quickLog) : pick ? `${CARDIO_PRESETS[pick].minutes} min` : "Pick one, then tick it off"}</div>
           </div>
+          </button>
           <button className="todo-check" onClick={toggleCardio} data-on={cardioDone ? "1" : undefined} aria-pressed={cardioDone} aria-label={cardioDone ? "Cardio done" : "Mark cardio done"}>
             <Check size={22} strokeWidth={3} />
           </button>
@@ -184,6 +189,7 @@ export default function TodayPage() {
       )}
       {sheet === "weight" && <WeightSheet onClose={() => setSheet(null)} />}
       {sheet === "cardio" && <CardioLogSheet onClose={() => setSheet(null)} />}
+      {sheet === "week" && <WeekSheet onClose={() => setSheet(null)} />}
     </div>
   );
 }

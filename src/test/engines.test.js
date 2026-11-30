@@ -487,3 +487,28 @@ describe("training kinds", () => {
     expect(Object.keys(CARDIO_PRESETS)).toHaveLength(3);
   });
 });
+
+import { weekOverview } from "../features/today/engine/week.js";
+describe("today week overview", () => {
+  const plan = generatePlan({ goal: "leanBulk", phase: "hypertrophy", daysPerWeek: 6, sessionMin: 75, backCare: true, equipment: "gym" });
+  it("lists Mon–Sun with picks, done ticks and cardio", () => {
+    const training = { plan, moves: {}, sessions: [], checks: { "2026-11-23": "x", "2026-11-25": true }, kinds: { "2026-11-25": "base" } };
+    const logs = [{ id: "a", date: "2026-11-24", minutes: 15, note: "Sprints" }, { id: "b", date: "2026-12-01", minutes: 30 }];
+    const w = weekOverview({ iso: "2026-11-27", training, cardioLogs: logs });
+    expect(w.map((x) => x.date)).toEqual(["2026-11-23", "2026-11-24", "2026-11-25", "2026-11-26", "2026-11-27", "2026-11-28", "2026-11-29"]);
+    expect(w[0]).toMatchObject({ planned: "push", kind: "push", done: true });
+    expect(w[1].cardio.map((l) => l.id)).toEqual(["a"]);
+    expect(w[2]).toMatchObject({ planned: "legs", kind: "base", done: true });
+    expect(w[6]).toMatchObject({ planned: null, kind: null, done: false, cardio: [] });
+  });
+  it("adds routine, creatine and weight per day", () => {
+    const w = weekOverview({
+      iso: "2026-11-27", training: {},
+      routines: { schedule: ["back", "core", null, null, null, null, null], done: { "2026-11-23": "back" } },
+      creatine: { "2026-11-24": true }, weights: [{ date: "2026-11-24", kg: 89.7 }],
+    });
+    expect(w[0].routine).toEqual({ planned: "back", done: "back" });
+    expect(w[1]).toMatchObject({ routine: { planned: "core", done: null }, creatine: true, weight: 89.7 });
+    expect(w[2]).toMatchObject({ routine: { planned: null, done: null }, creatine: false, weight: null });
+  });
+});
