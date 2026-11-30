@@ -4,10 +4,11 @@ import { kindForDate } from "../../training/engine/kinds.js";
 import { weekDays, dayIdx } from "../../../lib/dates.js";
 
 /**
- * @returns [{ date, planned, kind, done, cardio: [log], routine: { planned, done }, creatine: bool, weight: kg|null }]
+ * kind "none" / noCardio = deliberately skipped (ticked off, not counted).
+ * @returns [{ date, planned, kind, done, cardio: [log], noCardio, routine: { planned, done }, creatine: bool, weight: kg|null }]
  * `kind` is what you picked/trained (falls back to the plan), `planned` is the plan's default.
  */
-export function weekOverview({ iso, training, cardioLogs = [], routines = {}, creatine = {}, weights = [] }) {
+export function weekOverview({ iso, training, cardioLogs = [], cardioPicks = {}, routines = {}, creatine = {}, weights = [] }) {
   const { plan = null, moves = {}, checks = {}, kinds = {}, sessions = [] } = training || {};
   return weekDays(iso).map((date) => {
     const day = dayForDate(plan, date, moves);
@@ -17,6 +18,7 @@ export function weekOverview({ iso, training, cardioLogs = [], routines = {}, cr
       kind: kindForDate(kinds, date, day),
       done: !!checks[date] || sessions.some((s) => s.date === date && s.finishedAt),
       cardio: cardioLogs.filter((l) => l.date === date),
+      noCardio: cardioPicks[date] === "none",
       routine: { planned: routines.schedule?.[dayIdx(date)] || null, done: routines.done?.[date] || null },
       creatine: !!creatine[date],
       weight: weights.find((w) => w.date === date)?.kg ?? null,

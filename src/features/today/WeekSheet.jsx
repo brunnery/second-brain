@@ -32,7 +32,7 @@ export default function WeekSheet({ onClose }) {
   const [nutrition] = useNutrition();
   const [body] = useBody();
   const d = today();
-  const week = weekOverview({ iso: d, training, cardioLogs: cardio.logs, routines, creatine: nutrition.creatine, weights: body.weights });
+  const week = weekOverview({ iso: d, training, cardioLogs: cardio.logs, cardioPicks: cardio.picks, routines, creatine: nutrition.creatine, weights: body.weights });
 
   const trained = week.filter((x) => x.done).length;
   const cardioMin = week.reduce((n, x) => n + x.cardio.reduce((m, l) => m + (l.minutes || 0), 0), 0);
@@ -52,7 +52,7 @@ export default function WeekSheet({ onClose }) {
           <span className="badge" style={{ "--b": "var(--train)" }}><Dumbbell size={12} /> {trained} trainings</span>
           <span className="badge" style={{ "--b": "var(--cardio)" }}><Flame size={12} /> {cardioN} cardio · {cardioMin} min</span>
           <span className="badge" style={{ "--b": "var(--mobility)" }}><Moon size={12} /> {rtDone}/{rtPlanned} evenings</span>
-          <span className="badge" style={{ "--b": "var(--food)" }}><Pill size={12} /> {crea}/7 creatine{avgKg ? ` · ⌀ ${num(avgKg, 1)} kg` : ""}</span>
+          <span className="badge" style={{ "--b": "var(--money)" }}><Pill size={12} /> {crea}/7 creatine{avgKg ? ` · ⌀ ${num(avgKg, 1)} kg` : ""}</span>
         </div>
 
         {week.map((x) => {
@@ -67,14 +67,17 @@ export default function WeekSheet({ onClose }) {
                 <div className="h3">{fromISO(x.date).getDate()}</div>
               </div>
               <div className="grow stack" style={{ gap: 5 }}>
-                <Line icon={Dumbbell} color="var(--train)" done={x.done}>
-                  {kind || (x.done ? "Training" : "Rest")}{kind ? status(past, x.done) : ""}
-                </Line>
+                {x.kind === "none" && !x.done
+                  ? <Line icon={Dumbbell} color="var(--muted)" done>No training</Line>
+                  : <Line icon={Dumbbell} color="var(--train)" done={x.done}>
+                    {kind || (x.done ? "Training" : "Rest")}{kind ? status(past, x.done) : ""}
+                  </Line>}
                 {x.cardio.map((l) => (
                   <Line key={l.id} icon={Flame} color="var(--cardio)" done>
                     {l.quick ? l.note : `${CARDIO_TYPES[l.type]?.name || "Cardio"}${l.note ? ` · ${l.note}` : ""}`} <span className="xs muted">· {l.minutes} min</span>
                   </Line>
                 ))}
+                {x.noCardio && !x.cardio.length && <Line icon={Flame} color="var(--muted)" done>No cardio</Line>}
                 {rt && (
                   <Line icon={Moon} color="var(--mobility)" done={!!x.routine.done}>
                     {rt.name}{status(past, x.routine.done)}
@@ -83,7 +86,7 @@ export default function WeekSheet({ onClose }) {
                 {!future && (
                   <div className="hstack xs muted" style={{ gap: 12 }}>
                     <span className="hstack" style={{ gap: 4 }}>
-                      <Pill size={12} color={x.creatine ? "var(--mobility)" : "var(--faint)"} /> {x.creatine ? "Creatine ✓" : "No creatine"}
+                      <Pill size={12} color={x.creatine ? "var(--money)" : "var(--faint)"} /> {x.creatine ? "Creatine ✓" : "No creatine"}
                     </span>
                     {x.weight != null && <span className="hstack" style={{ gap: 4 }}><Scale size={12} color="var(--food)" /> {num(x.weight, 1)} kg</span>}
                   </div>

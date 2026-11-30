@@ -1,14 +1,12 @@
 /* The whole app, Nov 2026: today's lifting day + a done check, tonight's routine,
    creatine, body weight and optional manual cardio. Portions live under More. */
 import { useState } from "react";
-import { Play, Check, Moon, Pill, Scale, Plus, Dumbbell, Flame, ChevronRight, Trash2 } from "lucide-react";
+import { Play, Check, Moon, Pill, Scale, Dumbbell, Flame, ChevronRight, Trash2 } from "lucide-react";
 import { useTraining } from "../training/store.js";
 import { useNutrition } from "../nutrition/store.js";
 import { useCardio } from "../cardio/store.js";
-import { useBody, latestWeight } from "../body/store.js";
-import { TRAINING_KINDS, CARDIO_PRESETS, kindOfDay, kindForDate } from "../training/engine/kinds.js";
-import { estimateKcal } from "../cardio/engine/cardio.js";
-import { uid } from "../../lib/uid.js";
+import { useBody } from "../body/store.js";
+import { TRAINING_KINDS, kindOfDay, kindForDate } from "../training/engine/kinds.js";
 import { useProfile } from "../profile/store.js";
 import { dayForDate } from "../training/engine/plan.js";
 import { movingAverage } from "../nutrition/engine/nutrition.js";
@@ -54,6 +52,7 @@ export default function TodayPage() {
   const trainedOn = (iso) => !!checks[iso] || training.sessions.some((s) => s.date === iso && s.finishedAt);
   const trained = trainedOn(d);
   const toggleTrained = () => setTraining((t) => {
+    if (t.kinds?.[d] === "none") { const k = { ...t.kinds }; delete k[d]; return { ...t, kinds: k } } // un-tick "none" → back to plan
     const c = { ...(t.checks || {}) };
     if (c[d]) delete c[d]; else c[d] = day?.id || true;
     return { ...t, checks: c };
@@ -65,36 +64,31 @@ export default function TodayPage() {
   const planKind = kindOfDay(day);
   const kind = kindForDate(training.kinds, d, day);
   const kindInfo = TRAINING_KINDS[kind];
-  const pickKind = (k) => setTraining((t) => ({ ...t, kinds: { ...(t.kinds || {}), [d]: k } }));
+  const noTraining = kind === "none";
+  const trainingTicked = trained || noTraining;
+  // "None" = deliberately no training today: counts as handled (ticked) but not as a training
+  const pickKind = (k) => setTraining((t) => {
+    const c = { ...(t.checks || {}) };
+    if (k === "none") delete c[d];
+    return { ...t, checks: c, kinds: { ...(t.kinds || {}), [d]: k } };
+  });
 
   const creatine = !!nutrition.creatine[d];
   const cardioToday = cardio.logs.filter((l) => l.date === d);
-  const pick = (cardio.picks || {})[d] || null;
-  const quickLog = cardioToday.find((l) => l.quick);
-  const otherLogs = cardioToday.filter((l) => !l.quick);
-  const cardioDone = cardioToday.length > 0;
-  const presetLog = (key) => {
-    const p = CARDIO_PRESETS[key];
-    const entry = { id: uid(), date: d, type: "other", intent: p.intent, minutes: p.minutes, note: p.name, quick: true };
-    entry.kcal = estimateKcal({ ...entry, intensity: p.intensity }, latestWeight(body, profile.weightKg));
-    return entry;
-  };
-  const withoutQuick = (logs) => logs.filter((l) => !(l.quick && l.date === d));
-  // choosing a chip only picks it; if it was already ticked, the logged session follows the new pick
-  const pickCardio = (key) => setCardio((c) => ({
-    ...c,
-    picks: { ...(c.picks || {}), [d]: key },
-    logs: quickLog ? [...withoutQuick(c.logs), presetLog(key)] : c.logs,
-  }));
-  const toggleCardio = () => {
-    if (quickLog) return setCardio((c) => ({ ...c, logs: withoutQuick(c.logs) }));
-    if (!pick) return setSheet("cardio");
-    setCardio((c) => ({ ...c, logs: [...c.logs, presetLog(pick)] }));
-  };
+  const noCardio = (cardio.picks || {})[d] === "none";
+  const cardioDone = cardioToday.length > 0 || noCardio;
+  // "None" = deliberately no cardio today: ticked off, nothing logged. Tapping None again clears it.
+  const setNoCardio = (on) => setCardio((c) => {
+    const p = { ...(c.picks || {}) };
+    if (on) p[d] = "none"; else delete p[d];
+    return { ...c, picks: p };
+  });
+  const toggleCardio = () => (noCardio ? setNoCardio(false) : setSheet("cardio"));
 
   const weights = [...body.weights].sort((a, b) => (a.date < b.date ? -1 : 1));
   const avg = movingAverage(weights);
   const last = avg[avg.length - 1];
+  const weighedToday = body.weights.some((w) => w.date === d);
 
   return (
     <div className="stack area-home">
@@ -113,15 +107,15 @@ export default function TodayPage() {
           <span className="icon-tile"><Dumbbell size={18} /></span>
           <div className="grow">
             <div className="eyebrow">Training · {doneWeek}/{planned} this week <ChevronRight size={11} style={{ verticalAlign: -1 }} /></div>
-            <div className="h2">{kindInfo ? kindInfo.name : day ? `${day.name} day` : "Rest day"}</div>
-            <div className="small muted">{kindInfo ? (kind === planKind ? day.focus : kindInfo.focus) : day ? day.focus : "Recover — or pick what you did."}</div>
+            <div className="h2">{noTraining ? "No training" : kindInfo ? kindInfo.name : day ? `${day.name} day` : "Rest day"}</div>
+            <div className="small muted">{noTraining ? "Rest day — ticked off." : kindInfo ? (kind === planKind ? day.focus : kindInfo.focus) : day ? day.focus : "Recover — or pick what you did."}</div>
           </div>
           </button>
-          <button className="todo-check" onClick={toggleTrained} data-on={trained ? "1" : undefined} aria-pressed={trained} aria-label={trained ? "Training done" : "Mark training done"}>
+          <button className="todo-check" onClick={toggleTrained} data-on={trainingTicked ? "1" : undefined} aria-pressed={trainingTicked} aria-label={trainingTicked ? "Training done" : "Mark training done"}>
             <Check size={22} strokeWidth={3} />
           </button>
         </div>
-        <Chips value={kind} onChange={pickKind} options={Object.entries(TRAINING_KINDS).map(([k, t]) => [k, t.name])} />
+        <Chips value={kind} onChange={pickKind} options={[...Object.entries(TRAINING_KINDS).map(([k, t]) => [k, t.name]), ["none", "None"]]} />
       </div>
 
       {/* box 2 — separate extra cardio session: pick + one check */}
@@ -131,25 +125,23 @@ export default function TodayPage() {
           <span className="icon-tile"><Flame size={18} /></span>
           <div className="grow">
             <div className="eyebrow">Extra cardio <ChevronRight size={11} style={{ verticalAlign: -1 }} /></div>
-            <div className="h2">{pick ? CARDIO_PRESETS[pick].name : cardioDone ? "Cardio done" : "Separate session"}</div>
-            <div className="small muted">{quickLog ? logSummary(quickLog) : pick ? `${CARDIO_PRESETS[pick].minutes} min` : "Pick one, then tick it off"}</div>
+            <div className="h2">{noCardio ? "No cardio" : cardioToday.length ? `${cardioToday.length} session${cardioToday.length > 1 ? "s" : ""} done` : "Separate session"}</div>
+            <div className="small muted">{noCardio ? "Skipped today — ticked off." : cardioToday.length ? `${cardioToday.reduce((m, l) => m + (l.minutes || 0), 0)} min` : "Select a training, or None"}</div>
           </div>
           </button>
           <button className="todo-check" onClick={toggleCardio} data-on={cardioDone ? "1" : undefined} aria-pressed={cardioDone} aria-label={cardioDone ? "Cardio done" : "Mark cardio done"}>
             <Check size={22} strokeWidth={3} />
           </button>
         </div>
-        {otherLogs.map((l) => (
+        {cardioToday.map((l) => (
           <div key={l.id} className="between small">
-            <span><b>{CARDIO_TYPES[l.type]?.name}{l.note ? ` · ${l.note}` : ""}</b> <span className="xs muted">· {logSummary(l)}</span></span>
+            <span><b>{l.quick ? l.note : `${CARDIO_TYPES[l.type]?.name}${l.note ? ` · ${l.note}` : ""}`}</b> <span className="xs muted">· {logSummary(l)}</span></span>
             <button className="iconbtn sm bare" aria-label="Delete cardio" onClick={() => setCardio((c) => ({ ...c, logs: c.logs.filter((x) => x.id !== l.id) }))}><Trash2 size={15} className="faint" /></button>
           </div>
         ))}
         <div className="chips">
-          {Object.entries(CARDIO_PRESETS).map(([k, p]) => (
-            <button key={k} type="button" className={`chip ${pick === k ? "on" : ""}`} aria-pressed={pick === k} onClick={() => pickCardio(k)}>{p.name}</button>
-          ))}
-          <button type="button" className="chip" onClick={() => setSheet("cardio")}>Other… <ChevronRight size={12} /></button>
+          <button type="button" className="chip" onClick={() => { setNoCardio(false); setSheet("cardio"); }}>Select training <ChevronRight size={12} /></button>
+          <button type="button" className={`chip ${noCardio ? "on" : ""}`} aria-pressed={noCardio} onClick={() => setNoCardio(!noCardio)}>None</button>
         </div>
       </div>
 
@@ -161,18 +153,19 @@ export default function TodayPage() {
           <div className="h3">{rt.routine ? rt.routine.name : "Rest evening"}</div>
           <div className="xs muted">{rt.routine ? `${routineMinutes(rt.routine)} min · ` : ""}{rt.streak} evening streak</div>
         </button>
-        {rt.routine && (rt.done ? <span className="badge" style={{ "--b": "var(--good)" }}><Check size={12} /> done</span>
-          : <button className="btn sm primary" onClick={() => setPlaying(true)}><Play size={14} /> Start</button>)}
+        {rt.routine && !rt.done && <button className="btn sm primary" onClick={() => setPlaying(true)}><Play size={14} /> Start</button>}
+        {/* rest evening = nothing to do, so it counts as ticked */}
+        <CheckBox on={rt.done || !rt.routine} label={rt.routine ? "Routine done" : "Rest evening"} onClick={rt.routine ? rt.toggle : undefined} />
       </div>
 
       {/* creatine */}
-      <div className="card tight between area-mobility">
-        <span className="hstack small" style={{ gap: 8 }}><Pill size={16} color="var(--mobility)" /> Creatine 5 g <span className="xs muted">· {streakOf(nutrition.creatine)} day streak</span></span>
+      <div className="card tight between area-money">
+        <span className="hstack small" style={{ gap: 8 }}><Pill size={16} color="var(--money)" /> Creatine 5 g <span className="xs muted">· {streakOf(nutrition.creatine)} day streak</span></span>
         <CheckBox on={creatine} label="Creatine taken" onClick={() => setNutrition((x) => ({ ...x, creatine: { ...x.creatine, [d]: !creatine } }))} />
       </div>
 
       {/* weight */}
-      <div className="card tight hstack">
+      <div className="card tight hstack area-food">
         <span className="icon-tile" style={{ "--tile": "var(--food)" }}><Scale size={18} /></span>
         <button className="grow" style={{ background: "none", border: 0, color: "inherit", textAlign: "left", padding: 0, cursor: "pointer" }} onClick={() => go("more/body")}>
           <div className="eyebrow">Weight</div>
@@ -180,7 +173,8 @@ export default function TodayPage() {
           <div className="xs muted">{last ? `7-day avg ${num(last.avg, 1)} kg · ${fmtShort(last.date)}` : "Mornings, after the toilet"}</div>
         </button>
         {avg.length > 1 && <Sparkline values={avg.slice(-21).map((w) => w.avg)} color="var(--food)" />}
-        <button className="btn sm" onClick={() => setSheet("weight")}><Plus size={14} /> Log</button>
+        {/* ticked once today's weight is logged; tap to log or correct it */}
+        <CheckBox on={weighedToday} label={weighedToday ? "Weight logged — edit" : "Log weight"} onClick={() => setSheet("weight")} />
       </div>
 
 
