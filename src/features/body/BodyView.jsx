@@ -9,12 +9,13 @@ import { Sheet, Field, NumInput, Empty, Stat, toast } from "../../components/ui.
 import { today, fmtShort, fmtDay } from "../../lib/dates.js";
 import { num } from "../../lib/format.js";
 
-export function WeightSheet({ onClose }) {
+export function WeightSheet({ date: initialDate, onClose }) {
   const [body, setBody] = useBody();
-  const last = [...body.weights].sort((a, b) => (a.date < b.date ? 1 : -1))[0];
+  const [date, setDate] = useState(initialDate || today());
+  // prefill with that day's weight if one exists (editing), else the latest one
+  const last = body.weights.find((w) => w.date === date) || [...body.weights].sort((a, b) => (a.date < b.date ? 1 : -1))[0];
   const [kg, setKg] = useState(last?.kg ?? null);
   const [waist, setWaist] = useState(null);
-  const [date, setDate] = useState(today());
   const save = () => {
     setBody((b) => ({
       ...b,

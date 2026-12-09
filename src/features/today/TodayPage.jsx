@@ -1,5 +1,6 @@
 /* The whole app, Nov 2026: today's lifting day + a done check, tonight's routine,
-   creatine, body weight and optional manual cardio. Portions live under More. */
+   creatine, body weight and optional manual cardio. Portions live under More.
+   Dec 2026: the day strip on top lets you go back to earlier days of this week and fix or add things. */
 import { useState } from "react";
 import { Play, Check, Moon, Pill, Scale, Dumbbell, Flame, ChevronRight, Trash2 } from "lucide-react";
 import { useTraining } from "../training/store.js";
@@ -17,11 +18,12 @@ import { routineMinutes } from "../routines/programs.js";
 import { WeightSheet } from "../body/BodyView.jsx";
 import StepPlayer from "../../components/StepPlayer.jsx";
 import WeekSheet from "./WeekSheet.jsx";
+import { editableDays } from "./engine/week.js";
 import { Check as CheckBox, Chips } from "../../components/ui.jsx";
 import { Sparkline } from "../../components/charts.jsx";
 import { SyncBadge } from "../settings/SyncPanel.jsx";
 import { go } from "../../app/router.js";
-import { today, weekStart, addDays, fromISO, fmtShort } from "../../lib/dates.js";
+import { today, weekStart, weekDays, addDays, fromISO, fmtShort } from "../../lib/dates.js";
 import { num } from "../../lib/format.js";
 
 const greeting = () => {
@@ -42,11 +44,16 @@ export default function TodayPage() {
   const [cardio, setCardio] = useCardio();
   const [body] = useBody();
   const [profile] = useProfile();
-  const rt = useRoutineToday();
+  const [picked, setPicked] = useState(null); // null = today; else an earlier day of this week
+  const now = today();
+  const editable = editableDays(now);
+  const d = picked && editable.includes(picked) ? picked : now; // falls back to today after midnight / a new week
+  const isToday = d === now;
+  const rt = useRoutineToday(d);
   const [playing, setPlaying] = useState(false);
   const [sheet, setSheet] = useState(null);
+  const dayLabel = fromISO(d).toLocaleDateString("en-GB", { weekday: "long" });
 
-  const d = today();
   const day = dayForDate(training.plan, d, training.moves);
   const checks = training.checks || {};
   const trainedOn = (iso) => !!checks[iso] || training.sessions.some((s) => s.date === iso && s.finishedAt);
@@ -89,16 +96,38 @@ export default function TodayPage() {
   const avg = movingAverage(weights);
   const last = avg[avg.length - 1];
   const weighedToday = body.weights.some((w) => w.date === d);
+  const dayKg = body.weights.find((w) => w.date === d)?.kg;
 
   return (
     <div className="stack area-home">
       <div className="page-head" style={{ marginBottom: 4 }}>
         <div>
           <div className="eyebrow">{fromISO(d).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}</div>
-          <h1 className="title">{greeting()}{profile.name ? `, ${profile.name}` : ""}</h1>
+          <h1 className="title">{isToday ? `${greeting()}${profile.name ? `, ${profile.name}` : ""}` : `Editing ${dayLabel}`}</h1>
         </div>
         <SyncBadge />
       </div>
+
+      {/* day strip: Mon–Sun of this week; earlier days can be opened and edited, future days are locked */}
+      <div className="day-strip" role="tablist" aria-label="Day of this week">
+        {weekDays(now).map((iso) => {
+          const open = editable.includes(iso);
+          return (
+            <button key={iso} type="button" role="tab" className="day-pill" disabled={!open}
+              aria-selected={iso === d} data-on={iso === d ? "1" : undefined} data-today={iso === now ? "1" : undefined}
+              onClick={() => setPicked(iso === now ? null : iso)}>
+              <span className="xs">{fromISO(iso).toLocaleDateString("en-GB", { weekday: "narrow" })}</span>
+              <b>{fromISO(iso).getDate()}</b>
+            </button>
+          );
+        })}
+      </div>
+      {!isToday && (
+        <div className="card tight between small" style={{ borderColor: "var(--accent)" }}>
+          <span>Changes go to <b>{dayLabel}</b>.</span>
+          <button type="button" className="chip on" onClick={() => setPicked(null)}>Back to today</button>
+        </div>
+      )}
 
       {/* box 1 — training: pick what you did + one check */}
       <div className="card hero area-train stack" style={{ gap: 10 }}>
@@ -126,7 +155,7 @@ export default function TodayPage() {
           <div className="grow">
             <div className="eyebrow">Extra cardio <ChevronRight size={11} style={{ verticalAlign: -1 }} /></div>
             <div className="h2">{noCardio ? "No cardio" : cardioToday.length ? `${cardioToday.length} session${cardioToday.length > 1 ? "s" : ""} done` : "Separate session"}</div>
-            <div className="small muted">{noCardio ? "Skipped today — ticked off." : cardioToday.length ? `${cardioToday.reduce((m, l) => m + (l.minutes || 0), 0)} min` : "Select a training, or None"}</div>
+            <div className="small muted">{noCardio ? `Skipped ${isToday ? "today" : "that day"} — ticked off.` : cardioToday.length ? `${cardioToday.reduce((m, l) => m + (l.minutes || 0), 0)} min` : "Select a training, or None"}</div>
           </div>
           </button>
           <button className="todo-check" onClick={toggleCardio} data-on={cardioDone ? "1" : undefined} aria-pressed={cardioDone} aria-label={cardioDone ? "Cardio done" : "Mark cardio done"}>
@@ -149,11 +178,11 @@ export default function TodayPage() {
       <div className="card tight hstack area-mobility">
         <span className="icon-tile"><Moon size={18} /></span>
         <button className="grow" style={{ background: "none", border: 0, color: "inherit", textAlign: "left", padding: 0, cursor: "pointer" }} onClick={() => go("routines")}>
-          <div className="eyebrow">Tonight · {profile.routineTime}</div>
+          <div className="eyebrow">{isToday ? `Tonight · ${profile.routineTime}` : `${dayLabel} evening`}</div>
           <div className="h3">{rt.routine ? rt.routine.name : "Rest evening"}</div>
           <div className="xs muted">{rt.routine ? `${routineMinutes(rt.routine)} min · ` : ""}{rt.streak} evening streak</div>
         </button>
-        {rt.routine && !rt.done && <button className="btn sm primary" onClick={() => setPlaying(true)}><Play size={14} /> Start</button>}
+        {isToday && rt.routine && !rt.done && <button className="btn sm primary" onClick={() => setPlaying(true)}><Play size={14} /> Start</button>}
         {/* rest evening = nothing to do, so it counts as ticked */}
         <CheckBox on={rt.done || !rt.routine} label={rt.routine ? "Routine done" : "Rest evening"} onClick={rt.routine ? rt.toggle : undefined} />
       </div>
@@ -168,9 +197,9 @@ export default function TodayPage() {
       <div className="card tight hstack area-food">
         <span className="icon-tile" style={{ "--tile": "var(--food)" }}><Scale size={18} /></span>
         <button className="grow" style={{ background: "none", border: 0, color: "inherit", textAlign: "left", padding: 0, cursor: "pointer" }} onClick={() => go("more/body")}>
-          <div className="eyebrow">Weight</div>
-          <div className="h3">{last ? `${num(last.kg, 1)} kg` : "No weigh-in yet"}</div>
-          <div className="xs muted">{last ? `7-day avg ${num(last.avg, 1)} kg · ${fmtShort(last.date)}` : "Mornings, after the toilet"}</div>
+          <div className="eyebrow">Weight{isToday ? "" : ` · ${dayLabel}`}</div>
+          <div className="h3">{!isToday ? (dayKg ? `${num(dayKg, 1)} kg` : "Not logged") : last ? `${num(last.kg, 1)} kg` : "No weigh-in yet"}</div>
+          <div className="xs muted">{!isToday ? (dayKg ? "Tap ✓ to correct it" : `Tap ✓ to log it for ${dayLabel}`) : last ? `7-day avg ${num(last.avg, 1)} kg · ${fmtShort(last.date)}` : "Mornings, after the toilet"}</div>
         </button>
         {avg.length > 1 && <Sparkline values={avg.slice(-21).map((w) => w.avg)} color="var(--food)" />}
         {/* ticked once today's weight is logged; tap to log or correct it */}
@@ -181,9 +210,9 @@ export default function TodayPage() {
       {playing && rt.routine && (
         <StepPlayer title={rt.routine.name} color={rt.routine.color} steps={routineSteps(rt.routine)} onClose={() => setPlaying(false)} onDone={() => rt.markDone(rt.routine.id)} />
       )}
-      {sheet === "weight" && <WeightSheet onClose={() => setSheet(null)} />}
-      {sheet === "cardio" && <CardioLogSheet onClose={() => setSheet(null)} />}
-      {sheet === "week" && <WeekSheet onClose={() => setSheet(null)} />}
+      {sheet === "weight" && <WeightSheet date={d} onClose={() => setSheet(null)} />}
+      {sheet === "cardio" && <CardioLogSheet initial={{ date: d }} onClose={() => setSheet(null)} />}
+      {sheet === "week" && <WeekSheet onClose={() => setSheet(null)} onPick={(iso) => { setPicked(iso === now ? null : iso); setSheet(null); }} />}
     </div>
   );
 }

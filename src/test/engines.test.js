@@ -516,3 +516,14 @@ describe("today week overview", () => {
     expect(w[1].noCardio).toBe(false);
   });
 });
+
+import { editableDays } from "../features/today/engine/week.js";
+describe("today editable days", () => {
+  it("allows Monday up to today, never the future", () => {
+    expect(editableDays("2026-12-09")).toEqual(["2026-12-07", "2026-12-08", "2026-12-09"]);
+  });
+  it("only today on a Monday, the full week on a Sunday", () => {
+    expect(editableDays("2026-12-07")).toEqual(["2026-12-07"]);
+    expect(editableDays("2026-12-13")).toHaveLength(7);
+  });
+});

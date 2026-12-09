@@ -25,3 +25,8 @@ export function weekOverview({ iso, training, cardioLogs = [], cardioPicks = {},
     };
   });
 }
+
+/** Days of the current week (Mon → today) that can still be edited on Today; future days are locked. */
+export function editableDays(iso) {
+  return weekDays(iso).filter((date) => date <= iso);
+}

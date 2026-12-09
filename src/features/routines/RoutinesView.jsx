@@ -8,16 +8,16 @@ import StepPlayer from "../../components/StepPlayer.jsx";
 import { Chips, Field } from "../../components/ui.jsx";
 import { today, dayIdx, WEEKDAYS, weekDays } from "../../lib/dates.js";
 
-export function useRoutineToday() {
+export function useRoutineToday(iso = today()) {
   const [r, setR] = useRoutines();
-  const id = r.schedule[dayIdx(today())];
-  const markDone = (rid) => setR((x) => ({ ...x, done: { ...x.done, [today()]: rid } }));
+  const id = r.schedule[dayIdx(iso)];
+  const markDone = (rid) => setR((x) => ({ ...x, done: { ...x.done, [iso]: rid } }));
   const toggle = () => setR((x) => {
     const done = { ...x.done };
-    if (done[today()]) delete done[today()]; else done[today()] = id || "back";
+    if (done[iso]) delete done[iso]; else done[iso] = id || "back";
     return { ...x, done };
   });
-  return { routine: id ? ROUTINES[id] : null, done: !!r.done[today()], streak: routineStreak(r.done, r.schedule), markDone, toggle };
+  return { routine: id ? ROUTINES[id] : null, done: !!r.done[iso], streak: routineStreak(r.done, r.schedule), markDone, toggle };
 }
 
 export { routineSteps };

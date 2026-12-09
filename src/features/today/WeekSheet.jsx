@@ -1,5 +1,5 @@
 /* "This week" — Mon–Sun in one view: training, cardio, evening routine, creatine, weight.
-   Opened from the Today boxes. */
+   Opened from the Today boxes. Tap a past day (or today) to edit it on Today. */
 import { Check, Flame, Moon, Pill, Scale, Dumbbell } from "lucide-react";
 import { Sheet } from "../../components/ui.jsx";
 import { useTraining } from "../training/store.js";
@@ -25,7 +25,7 @@ function Line({ icon: Icon, color, done, children }) {
   );
 }
 
-export default function WeekSheet({ onClose }) {
+export default function WeekSheet({ onClose, onPick }) {
   const [training] = useTraining();
   const [cardio] = useCardio();
   const [routines] = useRoutines();
@@ -61,10 +61,12 @@ export default function WeekSheet({ onClose }) {
           const kind = TRAINING_KINDS[x.kind]?.name;
           const rt = ROUTINES[x.routine.done] || ROUTINES[x.routine.planned];
           return (
-            <div key={x.date} className="card tight hstack" style={{ alignItems: "flex-start", ...(x.date === d ? { borderColor: "var(--train)" } : {}) }}>
+            <div key={x.date} className={`card tight hstack ${!future && onPick ? "press" : ""}`} style={{ alignItems: "flex-start", ...(!future && onPick ? { cursor: "pointer" } : {}), ...(x.date === d ? { borderColor: "var(--train)" } : {}) }}
+              {...(!future && onPick ? { role: "button", tabIndex: 0, "aria-label": `Edit ${fromISO(x.date).toLocaleDateString("en-GB", { weekday: "long" })}`, onClick: () => onPick(x.date), onKeyDown: (e) => { if (e.key === "Enter") onPick(x.date); } } : {})}>
               <div style={{ width: 40, flexShrink: 0 }}>
                 <div className="eyebrow">{fromISO(x.date).toLocaleDateString("en-GB", { weekday: "short" })}</div>
                 <div className="h3">{fromISO(x.date).getDate()}</div>
+                {!future && onPick && <div className="xs accent" style={{ marginTop: 2 }}>Edit</div>}
               </div>
               <div className="grow stack" style={{ gap: 5 }}>
                 {x.kind === "none" && !x.done
