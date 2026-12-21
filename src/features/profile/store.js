@@ -20,6 +20,12 @@ registerStore(PROFILE_KEY, () => ({
   cardioPrefs: ["stairmaster", "rower", "bike", "inclineWalk", "run", "airBike"],
   cardioPerWeek: null,         // null = let the planner decide
   routineTime: "21:00",
+  cardioMode: "auto",          // auto = rule-based planner · program = cut plan Jan–Jun (cardio/engine/program.js)
+  programStart: null,          // Monday the program starts
+  pendingGoal: null,           // { goal, from } — goal switch on a later date
+  runTime: "05:15",            // calendar: morning run at home
+  gymTime: "06:50",            // calendar: lifting session start
+  longRunTime: "08:00",        // calendar: Sunday long run
 }));
 
 export const useProfile = () => useStore(PROFILE_KEY);

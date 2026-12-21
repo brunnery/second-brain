@@ -35,7 +35,7 @@ export const SPLITS = {
   3: { name: "Full body ×3", days: ["fullA", "fullB", "fullC"], weekdays: [0, 2, 4] },
   4: { name: "Upper / Lower ×2", days: ["upperA", "lowerA", "upperB", "lowerB"], weekdays: [0, 1, 3, 4] },
   5: { name: "Upper / Lower + Push / Pull / Legs", days: ["upperA", "lowerA", "pushB", "pullB", "legsB"], weekdays: [0, 1, 3, 4, 5] },
-  6: { name: "Push / Pull / Legs ×2", days: ["pushA", "pullA", "legsA", "pushB", "pullB", "legsB"], weekdays: [0, 1, 2, 3, 4, 5] },
+  6: { name: "Push / Legs / Pull ×2", days: ["pushA", "legsA", "pullA", "pushB", "legsB", "pullB"], weekdays: [0, 1, 2, 3, 4, 5] },
 };
 
 export const dayTemplate = (key) => DAYS[key];

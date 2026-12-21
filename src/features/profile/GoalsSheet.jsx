@@ -5,6 +5,21 @@ import { useProfile } from "./store.js";
 import { GOALS, PHASES } from "./goals.js";
 import { BodyFields, GoalPicker, PhasePicker, TrainingFields, CardioFields } from "./ProfileForm.jsx";
 import { rebuildPlans } from "../coach.js";
+import { fmtShort } from "../../lib/dates.js";
+
+function PendingGoal({ p, set }) {
+  if (!p.pendingGoal) return null;
+  return (
+    <div className="card tight" style={{ borderColor: "var(--accent)" }}>
+      <div className="h3">{GOALS[p.pendingGoal.goal].name} from Mon {fmtShort(p.pendingGoal.from)}</div>
+      <div className="xs muted" style={{ marginTop: 4 }}>Until then {GOALS[p.goal].name.toLowerCase()} stays active. The app switches by itself on that day.</div>
+      <div className="hstack wrap" style={{ gap: 6, marginTop: 8 }}>
+        <button className="btn sm" onClick={() => set({ goal: p.pendingGoal.goal, pendingGoal: null })}>Switch now</button>
+        <button className="btn sm ghost" onClick={() => set({ pendingGoal: null })}>Cancel the switch</button>
+      </div>
+    </div>
+  );
+}
 
 /** Edit goal / phase / setup. Changing anything offers to rebuild the plans. */
 export default function GoalsSheet({ onClose, initialTab = "goal" }) {
@@ -28,14 +43,15 @@ export default function GoalsSheet({ onClose, initialTab = "goal" }) {
     <Sheet title="Goals & setup" onClose={onClose} area="train">
       <div className="stack">
         <Seg value={tab} onChange={setTab} options={[["goal", "Goal"], ["phase", "Phase"], ["setup", "Setup"], ["cardio", "Cardio"], ["body", "Body"]]} />
-        {tab === "goal" && <GoalPicker p={draft} set={set} />}
+        {tab === "goal" && <><PendingGoal p={draft} set={set} /><GoalPicker p={draft} set={set} /></>}
         {tab === "phase" && <PhasePicker p={draft} set={set} />}
         {tab === "setup" && <TrainingFields p={draft} set={set} />}
         {tab === "cardio" && <CardioFields p={draft} set={set} />}
         {tab === "body" && <BodyFields p={draft} set={set} />}
         <div className="divider" />
         <div className="small muted">
-          Now: <b className="accent">{GOALS[draft.goal].name}</b> · <b className="accent">{PHASES[draft.phase].short}</b> · {draft.daysPerWeek} days × {draft.sessionMin} min
+          Now: <b className="accent">{GOALS[draft.goal].name}</b>{draft.pendingGoal ? ` → ${GOALS[draft.pendingGoal.goal].name} from ${fmtShort(draft.pendingGoal.from)}` : ""} · <b className="accent">{PHASES[draft.phase].short}</b> · {draft.daysPerWeek} days × {draft.sessionMin} min
+          {draft.cardioMode === "program" && <> · cardio: cut plan</>}
         </div>
         {changed ? (
           <div className="stack-sm">

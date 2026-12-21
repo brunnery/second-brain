@@ -11,7 +11,9 @@ import { TRAINING_KINDS, kindOfDay, kindForDate } from "../training/engine/kinds
 import { useProfile } from "../profile/store.js";
 import { dayForDate } from "../training/engine/plan.js";
 import { movingAverage } from "../nutrition/engine/nutrition.js";
-import { CARDIO_TYPES } from "../cardio/data/cardio.js";
+import { CARDIO_TYPES, workoutById } from "../cardio/data/cardio.js";
+import { slotStartFor } from "../cardio/engine/program.js";
+import { useCardioWeek } from "../coach.js";
 import { CardioLogSheet, logSummary } from "../cardio/CardioView.jsx";
 import { useRoutineToday, routineSteps } from "../routines/RoutinesView.jsx";
 import { routineMinutes } from "../routines/programs.js";
@@ -55,6 +57,10 @@ export default function TodayPage() {
   const dayLabel = fromISO(d).toLocaleDateString("en-GB", { weekday: "long" });
 
   const day = dayForDate(training.plan, d, training.moves);
+  // Cut plan: today's planned cardio from the program (auto-planner suggestions stay hidden as before)
+  const cardioWeek = useCardioWeek(d);
+  const plannedSlot = profile.cardioMode === "program" ? cardioWeek.find((s) => s.date === d && s.program && !cardio.skipped[s.key]) : null;
+  const plannedW = plannedSlot ? workoutById(plannedSlot.workoutId) : null;
   const checks = training.checks || {};
   const trainedOn = (iso) => !!checks[iso] || training.sessions.some((s) => s.date === iso && s.finishedAt);
   const trained = trainedOn(d);
@@ -168,8 +174,16 @@ export default function TodayPage() {
             <button className="iconbtn sm bare" aria-label="Delete cardio" onClick={() => setCardio((c) => ({ ...c, logs: c.logs.filter((x) => x.id !== l.id) }))}><Trash2 size={15} className="faint" /></button>
           </div>
         ))}
+        {plannedW && !noCardio && !cardioToday.length && (
+          <div className="card tight" style={{ background: "var(--surface)" }}>
+            <div className="eyebrow">Plan · week {plannedSlot.program.week}{plannedSlot.program.deload ? " · deload" : ""} · {slotStartFor(plannedSlot, plannedW.minutes, profile)}</div>
+            <div className="h3">{plannedW.name} · {CARDIO_TYPES[plannedW.type].short} {plannedW.minutes}′</div>
+            <div className="xs muted" style={{ marginTop: 4 }}>{plannedW.how}</div>
+            <button type="button" className="btn sm primary" style={{ marginTop: 8 }} onClick={() => setSheet("planned")}><Check size={14} /> Log as planned</button>
+          </div>
+        )}
         <div className="chips">
-          <button type="button" className="chip" onClick={() => { setNoCardio(false); setSheet("cardio"); }}>Select training <ChevronRight size={12} /></button>
+          <button type="button" className="chip" onClick={() => { setNoCardio(false); setSheet("cardio"); }}>{plannedW ? "Log something else" : "Select training"} <ChevronRight size={12} /></button>
           <button type="button" className={`chip ${noCardio ? "on" : ""}`} aria-pressed={noCardio} onClick={() => setNoCardio(!noCardio)}>None</button>
         </div>
       </div>
@@ -212,6 +226,7 @@ export default function TodayPage() {
       )}
       {sheet === "weight" && <WeightSheet date={d} onClose={() => setSheet(null)} />}
       {sheet === "cardio" && <CardioLogSheet initial={{ date: d }} onClose={() => setSheet(null)} />}
+      {sheet === "planned" && plannedW && <CardioLogSheet initial={{ date: d, type: plannedW.type, intent: plannedW.intent, minutes: plannedW.minutes, workoutId: plannedW.id, slotKey: plannedSlot.key, ...(plannedW.km ? { distance: plannedW.km } : {}) }} onClose={() => setSheet(null)} />}
       {sheet === "week" && <WeekSheet onClose={() => setSheet(null)} onPick={(iso) => { setPicked(iso === now ? null : iso); setSheet(null); }} />}
     </div>
   );

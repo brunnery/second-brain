@@ -81,4 +81,39 @@ export const CARDIO_WORKOUTS = [
   { id: "swim-easy", type: "swim", intent: "z2", name: "Easy swim", minutes: 30, how: "Relaxed laps, any stroke.", steps: [s("Swim", 1800, "moderate")] },
 ];
 
-export const workoutById = (id) => CARDIO_WORKOUTS.find((w) => w.id === id) || null;
+/* ----- Cut plan Jan–Jun (see engine/program.js) ----- */
+const Z2_RUN = "Zone 2: nose breathing, full sentences. Go by feel or heart rate, not pace.";
+const easyRun = (min) => ({ id: `p-run-easy-${min}`, type: "run", intent: "z2", name: "Easy run", minutes: min, how: Z2_RUN, steps: [s("Easy run", min * 60, "moderate")] });
+const stridesRun = (min) => ({ id: `p-run-strides-${min}`, type: "run", intent: "z2", name: "Easy run + 6 strides", minutes: min, how: `${Z2_RUN} At the end 6 × 20 s quick and relaxed, not a sprint.`, steps: [s("Easy run", (min - 4) * 60, "moderate"), ...repeat(6, [s("Stride", 20, "hard"), s("Walk / jog", 20, "rest")])] });
+const z2Machine = (type, label, min, how) => ({ id: `p-${label}-z2-${min}`, type, intent: "z2", name: `Zone 2 ${type === "bike" ? "spin" : "incline walk"}`, minutes: min, how, steps: [s("Zone 2", min * 60, "moderate")] });
+const BIKE_HOW = "85–95 rpm, easy enough to breathe through the nose.";
+const INCLINE_HOW = "10–12 % incline, ~5 km/h, hands off the rails.";
+
+export const PROGRAM_WORKOUTS = [
+  ...[30, 35, 40].map(easyRun),
+  ...[30, 35, 40].map(stridesRun),
+  { id: "p-run-4x4", type: "run", intent: "interval", name: "4 × 4 min hard", minutes: 48, how: "Hard = only single words possible (Z4–5). 3 min jog between. Last rep hard but doable.", steps: [s("Warm-up jog", 600, "easy"), ...repeat(4, [s("4 min hard", 240, "hard"), s("Jog", 180, "rest")]).slice(0, -1), s("Cool-down jog", 600, "easy")] },
+  { id: "p-run-5x4", type: "run", intent: "interval", name: "5 × 4 min hard", minutes: 52, how: "Hard = only single words possible (Z4–5). 3 min jog between.", steps: [s("Warm-up jog", 600, "easy"), ...repeat(5, [s("4 min hard", 240, "hard"), s("Jog", 180, "rest")]).slice(0, -1), s("Cool-down jog", 600, "easy")] },
+  { id: "p-run-3x8", type: "run", intent: "tempo", name: "3 × 8 min threshold", minutes: 48, how: "\"Calm but hard\": short sentences still possible, a pace you could hold ~1 h. 2 min jog between.", steps: [s("Warm-up jog", 600, "easy"), ...repeat(3, [s("Threshold", 480, "hard"), s("Jog", 120, "rest")]).slice(0, -1), s("Cool-down jog", 600, "easy")] },
+  { id: "p-stairs-a-light", type: "stairmaster", intent: "interval", name: "5 × 1 min hard", minutes: 16, how: "Intro version: 1 min hard, 1 min very easy. Upright, hands off the rails.", steps: [s("Warm-up", 180, "easy"), ...repeat(5, [s("Hard", 60, "hard"), s("Very easy", 60, "rest")]), s("Cool-down", 180, "easy")] },
+  { id: "p-stairs-a", type: "stairmaster", intent: "sprint", name: "A · 8 × 1 min all out", minutes: 22, how: "Short and brutal: 1 min all out, 1 min very easy. Upright, hands off the rails.", steps: [s("Warm-up", 180, "easy"), ...repeat(8, [s("All out", 60, "max"), s("Very easy", 60, "rest")]), s("Cool-down", 180, "easy")] },
+  { id: "p-stairs-b", type: "stairmaster", intent: "interval", name: "B · 4 × 3 min hard", minutes: 24, how: "Longer hard: 3 min hard, 1:30 easy.", steps: [s("Warm-up", 180, "easy"), ...repeat(4, [s("Hard", 180, "hard"), s("Easy", 90, "rest")]), s("Cool-down", 180, "easy")] },
+  { id: "p-stairs-c", type: "stairmaster", intent: "interval", name: "C · 10 min benchmark", minutes: 16, how: "As many floors as possible in 10 min. Log the floors — this is your progress test.", steps: [s("Warm-up", 180, "easy"), s("10 min max floors", 600, "max"), s("Cool-down", 180, "easy")] },
+  ...[15, 20, 30, 40].map((m) => z2Machine("bike", "bike", m, BIKE_HOW)),
+  ...[15, 20, 30, 40].map((m) => z2Machine("inclineWalk", "incline", m, INCLINE_HOW)),
+];
+
+const longRun = (id) => {
+  const m = /^run-long-(\d+)k(-prog)?$/.exec(id);
+  if (!m) return null;
+  const km = Number(m[1]);
+  const prog = !!m[2];
+  const minutes = Math.round(km * 6.8);
+  return {
+    id, type: "run", intent: "z2", name: `Long run ${km} km${prog ? " · fast finish" : ""}`, minutes, km,
+    how: prog ? `Zone 2, the last 3 km steady (threshold feel). Bring water / a gel if over 75 min.` : `Zone 2 the whole way. Slow is fine. Bring water / a gel if over 75 min.`,
+    steps: prog ? [s("Zone 2", Math.round((km - 3) * 6.8 * 60), "moderate"), s("Last 3 km steady", Math.round(3 * 6 * 60), "hard")] : [s("Zone 2", minutes * 60, "moderate")],
+  };
+};
+
+export const workoutById = (id) => CARDIO_WORKOUTS.find((w) => w.id === id) || PROGRAM_WORKOUTS.find((w) => w.id === id) || longRun(id) || null;

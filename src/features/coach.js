@@ -18,17 +18,20 @@ import { computeTargets, weeklyExerciseKcal, planWeek, weeklyRate, checkIn } fro
 import { workoutById } from "./cardio/data/cardio.js";
 import { isoWeek, weekStart, today, addDays, dayIdx } from "../lib/dates.js";
 import { setState, getState, registerStore } from "../lib/storage.js";
-import { dayForDate } from "./training/engine/plan.js";
+import { dayForDate, reorderPPL } from "./training/engine/plan.js";
 import { ROUTINES } from "./routines/programs.js";
 import { exerciseById } from "./training/data/exercises.js";
 import { CARDIO_TYPES as CT, INTENTS as INT } from "./cardio/data/cardio.js";
+import { programSlots, slotStart, goalDue, liftMinutes, DEFAULT_PROGRAM_START } from "./cardio/engine/program.js";
 
 const LEG_KEYS = ["legsA", "legsB", "lowerA", "lowerB"];
 
 export function cardioWeek(profile, plan, iso = today(), overrides = {}) {
   const liftDays = (plan?.days || []).map((d) => ({ weekday: d.weekday, leg: LEG_KEYS.includes(d.key) }));
   const ws = weekStart(iso);
-  const slots = planCardio({
+  // Cut plan Jan–Jun: fixed program; outside its 26 weeks the rule-based planner takes over
+  const program = profile.cardioMode === "program" ? programSlots(ws, profile.programStart || DEFAULT_PROGRAM_START, workoutById) : null;
+  const slots = program || planCardio({
     phase: profile.phase, goal: profile.goal, prefs: profile.cardioPrefs,
     perWeek: profile.cardioPerWeek, liftDays, seed: isoWeek(ws),
   });
@@ -120,9 +123,13 @@ export function buildFeedEvents({ profile, training, cardio, routines, from = to
       const date = addDays(ws, i);
       if (date < from) continue;
       const day = dayForDate(plan, date, training.moves);
+      // short cardio after lifting shares the gym slot (see liftMinutes)
+      const postMin = slots.filter((x) => x.date === date && x.when === "post" && !cardio.skipped[x.key]).reduce((a, x) => a + x.minutes, 0);
+      const liftMin = liftMinutes(profile.sessionMin || 60, postMin);
       if (day) {
         events.push({
           uid: `lift-${date}`, date, title: `🏋️ ${day.name}`,
+          ...(profile.gymTime ? { start: profile.gymTime, minutes: day ? liftMin : 0 } : {}),
           desc: `${day.focus}\n` + day.items.map((it) => `• ${exerciseById(it.exerciseId, training.customExercises)?.name || "?"} ${it.role === "finisher" ? `${it.minutes || 8} min` : `${it.sets}×${it.repMin}-${it.repMax}`}`).join("\n"),
         });
       }
@@ -130,9 +137,13 @@ export function buildFeedEvents({ profile, training, cardio, routines, from = to
       for (const s of slots.filter((x) => x.date === date && !cardio.skipped[x.key])) {
         const wk = workoutById(s.workoutId);
         const l = matched[s.key];
+        const start = s.when ? slotStart(s.when, { ...profile, sessionMin: day ? liftMin : 0 }) : null;
+        const time = start ? { start, minutes: s.minutes } : {};
+        const icon = s.type === "run" ? "🏃" : "🔥";
         events.push(l
-          ? { uid: `cardio-${s.key}`, date, title: `✅ ${CT[l.type]?.short || "Cardio"} ${l.minutes}′`, desc: l.note || "" }
-          : { uid: `cardio-${s.key}`, date, title: `🔥 ${wk?.name} · ${CT[s.type].short} ${s.minutes}′`, desc: `${INT[s.intent].name}: ${wk?.how || ""}` });
+          ? { uid: `cardio-${s.key}`, date, ...time, title: `✅ ${CT[l.type]?.short || "Cardio"} ${l.minutes}′`, desc: l.note || "" }
+          : { uid: `cardio-${s.key}`, date, ...time, title: `${icon} ${wk?.name} · ${CT[s.type].short} ${s.minutes}′`,
+            desc: `${s.program ? `Cut plan · week ${s.program.week}${s.program.deload ? " (deload)" : ""}\n` : ""}${INT[s.intent].name}: ${wk?.how || ""}` });
       }
       const rid = routines.schedule[i];
       if (rid) {
@@ -165,8 +176,32 @@ export function useFeedSnapshot() {
   }, [profile, plan, moves, customExercises, overrides, skipped, logs, routines]);
 }
 
+export function applyCutPlan() {
+  setState("profile", (x) => ({
+    ...x,
+    cutPlan2027: true,
+    pendingGoal: x.goal === "cut" ? null : { goal: "cut", from: DEFAULT_PROGRAM_START },
+    daysPerWeek: 6, sessionMin: 60,
+    cardioMode: "program", programStart: DEFAULT_PROGRAM_START,
+    cardioPrefs: ["run", "stairmaster", "bike", "inclineWalk", "walk"], cardioPerWeek: null,
+    runTime: x.runTime || "05:15", gymTime: x.gymTime || "06:50", longRunTime: x.longRunTime || "08:00",
+  }), { silent: true });
+  setState("training", (t) => ({ ...t, plan: reorderPPL(t.plan), moves: {} }), { silent: true });
+}
+
 /** One-time upgrades of stored data (run once per device on start). */
 export function useMigrations() {
+  const [profile] = useProfile();
+  // Re-checked whenever the profile changes, so a cloud pull of older data gets upgraded too.
+  useEffect(() => {
+    // Dec 2026: cut plan Jan–Jun — Push/Legs/Pull ×2, fixed cardio program, calendar times, Cut from 4 Jan
+    if (profile.onboarded && !profile.cutPlan2027) applyCutPlan();
+    // a scheduled goal switch (e.g. Cut from 4 Jan) takes effect on its date
+    else if (profile.onboarded && goalDue(profile, today())) {
+      setState("profile", (x) => ({ ...x, goal: x.pendingGoal.goal, pendingGoal: null }), { silent: true });
+      rebuildPlans({ training: false, meals: true, keepLocked: true, silent: true });
+    }
+  }, [profile]);
   useEffect(() => {
     const n = getState("nutrition");
     const p = getState("profile");

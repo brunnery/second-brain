@@ -3,7 +3,8 @@ import { Target, Scale, Cloud, Download, Upload, CalendarDays, Trash2, ChevronRi
 import { PageHead, Field, toast } from "../../components/ui.jsx";
 import { go } from "../../app/router.js";
 import { useProfile } from "../profile/store.js";
-import { GOALS, PHASES } from "../profile/goals.js";
+import { GOALS } from "../profile/goals.js";
+import { fmtShort } from "../../lib/dates.js";
 import GoalsSheet from "../profile/GoalsSheet.jsx";
 import BodyView from "../body/BodyView.jsx";
 import Portions from "../today/Portions.jsx";
@@ -30,14 +31,14 @@ function CalendarSection() {
   const url = `${SUPABASE_URL}/functions/v1/calendar?token=${token || "YOUR_FEED_TOKEN"}`;
   return (
     <div className="stack">
-      <div className="small muted">Your training days, cardio and evening routines for the next 8 weeks as calendar events — routines get a reminder at their time.</div>
+      <div className="small muted">Your lifting sessions, runs and cardio (with times from Goals & setup → Setup) and your evening routines for the next 8 weeks — routines get a reminder at their time.</div>
       <Field label="Evening routine time"><input type="time" className="input" value={profile.routineTime} onChange={(e) => setProfile((p) => ({ ...p, routineTime: e.target.value }))} /></Field>
       <button className="btn primary" onClick={() => { downloadFile("second-brain.ics", buildIcs(getState("feed").events), "text/calendar"); toast("Calendar file downloaded — open it to import"); }}>
         <Download size={16} /> Download .ics (one-time import)
       </button>
       <div className="divider" />
       <div className="h3">Live subscription (auto-updates)</div>
-      <div className="small muted">Needs the Supabase edge function from the README. Paste your FEED_TOKEN to build the link, then add it in Apple Calendar → Add subscription.</div>
+      <div className="small muted">Needs the Supabase edge function from the README. Paste your FEED_TOKEN to build the link. iPhone: Settings → Apps → Calendar → Calendar Accounts → Add Account → Other → Add Subscribed Calendar → paste the link. The calendar refreshes by itself.</div>
       <input className="input" placeholder="FEED_TOKEN" value={token} onChange={(e) => setToken(e.target.value)} aria-label="Feed token" />
       <div className="code">{url}</div>
       <button className="btn" onClick={async () => toast((await copyText(url)) ? "Link copied" : "Copy failed — select the text")}><Copy size={16} /> Copy link</button>
@@ -60,7 +61,7 @@ export default function MorePage({ route }) {
     <div className="stack">
       <PageHead eyebrow="Settings" title="More" />
       <div className="card flush list">
-        <Row icon={Target} title="Goals & setup" sub={`${GOALS[profile.goal].name} · ${PHASES[profile.phase].short} · ${profile.daysPerWeek} days`} onClick={() => setGoals(true)} />
+        <Row icon={Target} title="Goals & setup" sub={`${GOALS[profile.goal].name}${profile.pendingGoal ? ` → ${GOALS[profile.pendingGoal.goal].name} ${fmtShort(profile.pendingGoal.from)}` : ""} · ${profile.daysPerWeek} days${profile.cardioMode === "program" ? " · cut plan cardio" : ""}`} onClick={() => setGoals(true)} />
         <Row icon={UtensilsCrossed} title="Portions" sub="Chicken · mince · rice · pasta per box" onClick={() => go("more/portions")} />
         <Row icon={Scale} title="Body weight" sub="Weigh-ins, 7-day average, trend" onClick={() => go("more/body")} />
         <Row icon={Cloud} title="Cloud sync" sub="iPhone · iPad · laptop" onClick={() => go("more/sync")} />

@@ -123,3 +123,18 @@ export function dayForDate(plan, iso, moves = {}) {
   if (movedAway) return null;
   return plan.days.find((d) => d.weekday === idx) || null;
 }
+
+const PPL_ORDER = { push: [0, 3], legs: [1, 4], pull: [2, 5] };
+
+/** Put an existing 6-day PPL plan into Push/Legs/Pull/Push/Legs/Pull order — exercises stay as they are. */
+export function reorderPPL(plan) {
+  if (!plan?.days || plan.days.length !== 6) return plan;
+  const seen = { push: 0, legs: 0, pull: 0 };
+  const days = plan.days.map((d) => {
+    const kind = Object.keys(PPL_ORDER).find((k) => d.key?.startsWith(k));
+    if (!kind) return d;
+    return { ...d, weekday: PPL_ORDER[kind][seen[kind]++ % 2] };
+  });
+  const ok = new Set(days.map((d) => d.weekday)).size === 6;
+  return ok ? { ...plan, days: [...days].sort((a, b) => a.weekday - b.weekday), splitName: "Push / Legs / Pull ×2" } : plan;
+}

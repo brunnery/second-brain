@@ -491,13 +491,13 @@ import { weekOverview } from "../features/today/engine/week.js";
 describe("today week overview", () => {
   const plan = generatePlan({ goal: "leanBulk", phase: "hypertrophy", daysPerWeek: 6, sessionMin: 75, backCare: true, equipment: "gym" });
   it("lists Mon–Sun with picks, done ticks and cardio", () => {
-    const training = { plan, moves: {}, sessions: [], checks: { "2026-11-23": "x", "2026-11-25": true }, kinds: { "2026-11-25": "pull" } };
+    const training = { plan, moves: {}, sessions: [], checks: { "2026-11-23": "x", "2026-11-25": true }, kinds: { "2026-11-25": "legs" } };
     const logs = [{ id: "a", date: "2026-11-24", minutes: 15, note: "Sprints" }, { id: "b", date: "2026-12-01", minutes: 30 }];
     const w = weekOverview({ iso: "2026-11-27", training, cardioLogs: logs });
     expect(w.map((x) => x.date)).toEqual(["2026-11-23", "2026-11-24", "2026-11-25", "2026-11-26", "2026-11-27", "2026-11-28", "2026-11-29"]);
     expect(w[0]).toMatchObject({ planned: "push", kind: "push", done: true });
     expect(w[1].cardio.map((l) => l.id)).toEqual(["a"]);
-    expect(w[2]).toMatchObject({ planned: "legs", kind: "pull", done: true });
+    expect(w[2]).toMatchObject({ planned: "pull", kind: "legs", done: true });
     expect(w[6]).toMatchObject({ planned: null, kind: null, done: false, cardio: [] });
   });
   it("adds routine, creatine and weight per day", () => {
@@ -525,5 +525,74 @@ describe("today editable days", () => {
   it("only today on a Monday, the full week on a Sunday", () => {
     expect(editableDays("2026-12-07")).toEqual(["2026-12-07"]);
     expect(editableDays("2026-12-13")).toHaveLength(7);
+  });
+});
+
+import { programWeek, programDays, programSlots, slotStart, goalDue, liftMinutes, LONG_RUN_KM, PROGRAM_WEEKS } from "../features/cardio/engine/program.js";
+import { workoutById } from "../features/cardio/data/cardio.js";
+describe("cut plan cardio program", () => {
+  const start = "2027-01-04";
+  it("counts weeks, phases and deloads inside the 26 weeks only", () => {
+    expect(programWeek("2027-01-03", start)).toBeNull();
+    expect(programWeek("2027-01-10", start)).toEqual({ week: 1, phase: 1, deload: false });
+    expect(programWeek("2027-01-25", start)).toMatchObject({ week: 4, phase: 1, deload: true });
+    expect(programWeek("2027-02-01", start)).toMatchObject({ week: 5, phase: 2 });
+    expect(programWeek("2027-03-29", start)).toMatchObject({ week: 13, phase: 3 });
+    expect(programWeek("2027-07-04", start)).toMatchObject({ week: 26 });
+    expect(programWeek("2027-07-05", start)).toBeNull();
+    expect(LONG_RUN_KM).toHaveLength(PROGRAM_WEEKS);
+  });
+  it("every program workout exists, long run reaches 20 km", () => {
+    for (let week = 1; week <= PROGRAM_WEEKS; week++) {
+      const info = programWeek(addDays(start, (week - 1) * 7), start);
+      for (const d of programDays(info)) expect(workoutById(d.workoutId), `${week} ${d.workoutId}`).toBeTruthy();
+    }
+    expect(Math.max(...LONG_RUN_KM)).toBe(20);
+    expect(workoutById("run-long-12k")).toMatchObject({ type: "run", intent: "z2", km: 12 });
+  });
+  it("keeps stairs hard, legs days without running and hard runs out of phase 1 and deloads", () => {
+    for (let week = 1; week <= PROGRAM_WEEKS; week++) {
+      const info = programWeek(addDays(start, (week - 1) * 7), start);
+      const days = programDays(info).map((d) => ({ ...d, w: workoutById(d.workoutId) }));
+      expect(days.map((d) => d.weekday)).toEqual([0, 1, 2, 3, 4, 5, 6]);
+      const stairs = days.filter((d) => d.w.type === "stairmaster");
+      expect(stairs.every((d) => d.w.intent !== "z2")).toBe(true);
+      expect(days[1].w.type).toBe("stairmaster"); // Tue legs: stairs after lifting
+      expect(days[4].w.type).not.toBe("run"); // Fri legs: bike / incline
+      const hardRuns = days.filter((d) => d.w.type === "run" && d.w.intent !== "z2");
+      if (info.phase === 1 || info.deload) expect(hardRuns).toHaveLength(0);
+      else expect(hardRuns.map((d) => d.weekday)).toEqual([3]);
+    }
+  });
+  it("builds slots with clock times", () => {
+    const slots = programSlots("2027-02-01", start, workoutById);
+    expect(slots).toHaveLength(7);
+    expect(slots[3]).toMatchObject({ workoutId: "p-run-4x4", intent: "interval", type: "run", when: "am" });
+    expect(programSlots("2026-12-21", start, workoutById)).toBeNull();
+    const p = { runTime: "05:15", gymTime: "06:50", longRunTime: "08:00", sessionMin: 60 };
+    expect(slotStart("am", p)).toBe("05:15");
+    expect(slotStart("post", p)).toBe("07:50");
+    expect(slotStart("post", { ...p, sessionMin: 38 })).toBe("07:28");
+    expect(slotStart("long", p)).toBe("08:00");
+    expect(liftMinutes(60, 22)).toBe(38);
+    expect(liftMinutes(60, 30)).toBe(60);
+    expect(liftMinutes(60, 0)).toBe(60);
+  });
+  it("switches the goal only from its date", () => {
+    const prof = { goal: "bulk", pendingGoal: { goal: "cut", from: "2027-01-04" } };
+    expect(goalDue(prof, "2027-01-03")).toBe(false);
+    expect(goalDue(prof, "2027-01-04")).toBe(true);
+    expect(goalDue({ goal: "cut" }, "2027-02-01")).toBe(false);
+  });
+});
+
+import { reorderPPL } from "../features/training/engine/plan.js";
+describe("PPL reorder", () => {
+  it("moves an old Push/Pull/Legs plan to Push/Legs/Pull and keeps the exercises", () => {
+    const old = { days: ["pushA", "pullA", "legsA", "pushB", "pullB", "legsB"].map((key, i) => ({ id: key, key, weekday: i, items: [{ exerciseId: key }] })) };
+    const p = reorderPPL(old);
+    expect(p.days.map((d) => d.key)).toEqual(["pushA", "legsA", "pullA", "pushB", "legsB", "pullB"]);
+    expect(p.days.map((d) => d.weekday)).toEqual([0, 1, 2, 3, 4, 5]);
+    expect(p.days.find((d) => d.key === "legsB").items).toEqual([{ exerciseId: "legsB" }]);
   });
 });

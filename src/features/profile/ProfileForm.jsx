@@ -3,6 +3,7 @@ import { Check } from "lucide-react";
 import { Field, Chips, NumInput, Toggle } from "../../components/ui.jsx";
 import { GOALS, PHASES, LIFESTYLE, SESSION_LENGTHS } from "./goals.js";
 import { CARDIO_TYPES, ALL_PREF_TYPES } from "../cardio/data/cardio.js";
+import ProgramOverview from "./ProgramOverview.jsx";
 
 function OptionCard({ on, title, sub, children, onClick }) {
   return (
@@ -79,11 +80,33 @@ export function TrainingFields({ p, set }) {
         </div>
         <Toggle on={p.backCare} onChange={(v) => set({ backCare: v })} label="Back care" />
       </div>
+      <Field label="Calendar times" hint="Used for the calendar events. Runs before the gym, easy cardio right after lifting.">
+        <div className="stack-sm">
+          {[["runTime", "Morning run (before gym)"], ["gymTime", "Gym start"], ["longRunTime", "Long run (Sunday)"]].map(([k, label]) => (
+            <label key={k} className="between" style={{ gap: 12 }}>
+              <span className="small">{label}</span>
+              <input type="time" className="input" style={{ width: 140 }} value={p[k] || ""} onChange={(e) => set({ [k]: e.target.value })} />
+            </label>
+          ))}
+        </div>
+      </Field>
     </div>
   );
 }
 
 export function CardioFields({ p, set }) {
+  const program = p.cardioMode === "program";
+  return (
+    <div className="stack">
+      <Field label="Cardio plan">
+        <Chips value={p.cardioMode || "auto"} onChange={(v) => set({ cardioMode: v })} options={[["program", "Cut plan Jan–Jun"], ["auto", "Auto"]]} />
+      </Field>
+      {program ? <ProgramOverview p={p} set={set} /> : <AutoCardioFields p={p} set={set} />}
+    </div>
+  );
+}
+
+function AutoCardioFields({ p, set }) {
   return (
     <div className="stack">
       <Field label="Machines you like (suggestions only use these)">
