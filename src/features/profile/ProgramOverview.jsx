@@ -2,7 +2,7 @@
 import { CalendarDays } from "lucide-react";
 import { Field } from "../../components/ui.jsx";
 import { CARDIO_TYPES, workoutById } from "../cardio/data/cardio.js";
-import { programWeek, programDays, slotStartFor, PROGRAM_PHASES, PROGRAM_WEEKS, DEFAULT_PROGRAM_START, programEnd } from "../cardio/engine/program.js";
+import { programWeek, programDays, dayTimes, PROGRAM_PHASES, PROGRAM_WEEKS, DEFAULT_PROGRAM_START, programEnd } from "../cardio/engine/program.js";
 import { today, addDays, weekStart, daysBetween, fmtShort, WEEKDAYS } from "../../lib/dates.js";
 
 const LIFT = ["Push", "Legs", "Pull", "Push", "Legs", "Pull", "–"];
@@ -14,6 +14,7 @@ export default function ProgramOverview({ p, set }) {
   const shown = now || programWeek(start, start);
   const shownWs = addDays(weekStart(start), (shown.week - 1) * 7);
   const days = programDays(shown);
+  const timeOf = (d) => dayTimes({ hasLift: d.weekday < 6, profile: p, slots: [{ key: "x", when: d.when, minutes: workoutById(d.workoutId).minutes }] }).starts.x;
   const status = now
     ? `Week ${now.week} of ${PROGRAM_WEEKS} · Phase ${now.phase} (${PROGRAM_PHASES[now.phase].name})${now.deload ? " · deload" : ""}`
     : today() < start ? `Starts Mon ${fmtShort(start)} · in ${daysBetween(today(), start)} days` : `Finished ${fmtShort(programEnd(start))} — the auto planner is back`;
@@ -44,7 +45,7 @@ export default function ProgramOverview({ p, set }) {
         {days.map((d) => {
           const w = workoutById(d.workoutId);
           const t = CARDIO_TYPES[w.type];
-          const time = slotStartFor(d, w.minutes, p);
+          const time = timeOf(d);
           return (
             <div key={d.weekday} className="row" style={{ cursor: "default" }}>
               <span className="icon-tile" style={{ "--tile": t.color, fontSize: 11, fontWeight: 700 }}>{WEEKDAYS[d.weekday]}</span>
@@ -57,7 +58,7 @@ export default function ProgramOverview({ p, set }) {
           );
         })}
       </div>
-      <div className="xs faint">Times come from Setup → Calendar times. Logging something else on a day replaces that day's suggestion as before.</div>
+      <div className="xs faint">Times come from Setup → Calendar times. Move, swap or skip single sessions on the Today page (Extra cardio → Week plan).</div>
     </div>
   );
 }

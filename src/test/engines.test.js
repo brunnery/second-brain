@@ -528,7 +528,7 @@ describe("today editable days", () => {
   });
 });
 
-import { programWeek, programDays, programSlots, slotStart, goalDue, liftMinutes, LONG_RUN_KM, PROGRAM_WEEKS } from "../features/cardio/engine/program.js";
+import { programWeek, programDays, programSlots, dayTimes, applySlotEdits, goalDue, liftMinutes, LONG_RUN_KM, PROGRAM_WEEKS } from "../features/cardio/engine/program.js";
 import { workoutById } from "../features/cardio/data/cardio.js";
 describe("cut plan cardio program", () => {
   const start = "2027-01-04";
@@ -569,14 +569,29 @@ describe("cut plan cardio program", () => {
     expect(slots).toHaveLength(7);
     expect(slots[3]).toMatchObject({ workoutId: "p-run-4x4", intent: "interval", type: "run", when: "am" });
     expect(programSlots("2026-12-21", start, workoutById)).toBeNull();
-    const p = { runTime: "05:15", gymTime: "06:50", longRunTime: "08:00", sessionMin: 60 };
-    expect(slotStart("am", p)).toBe("05:15");
-    expect(slotStart("post", p)).toBe("07:50");
-    expect(slotStart("post", { ...p, sessionMin: 38 })).toBe("07:28");
-    expect(slotStart("long", p)).toBe("08:00");
     expect(liftMinutes(60, 22)).toBe(38);
     expect(liftMinutes(60, 30)).toBe(60);
     expect(liftMinutes(60, 0)).toBe(60);
+  });
+  it("ends the gym visit at 08:00 and fits runs before it", () => {
+    const prof = { sessionMin: 60, gymEnd: "08:00", commuteMin: 60, longRunTime: "08:00" };
+    // Tue: legs + 22 min stairs inside the hour
+    expect(dayTimes({ hasLift: true, profile: prof, slots: [{ key: "s", when: "post", minutes: 22 }] })).toEqual({ gymStart: "07:00", liftMin: 38, starts: { s: "07:38" } });
+    // Mon: 30 min run, then 1 h commute, gym 07:00–08:00
+    expect(dayTimes({ hasLift: true, profile: prof, slots: [{ key: "r", when: "am", minutes: 30 }] }).starts.r).toBe("05:30");
+    // Thu: 48 min intervals start earlier
+    expect(dayTimes({ hasLift: true, profile: prof, slots: [{ key: "r", when: "am", minutes: 48 }] }).starts.r).toBe("05:12");
+    // Sat: 60 lifting + 30 incline → starts 06:30, still done at 08:00
+    expect(dayTimes({ hasLift: true, profile: prof, slots: [{ key: "w", when: "post", minutes: 30 }] })).toMatchObject({ gymStart: "06:30", starts: { w: "07:30" } });
+    // Sun long run + a manual time wins
+    expect(dayTimes({ hasLift: false, profile: prof, slots: [{ key: "l", when: "long", minutes: 75 }, { key: "m", when: "am", minutes: 30, start: "18:00" }] }).starts).toEqual({ l: "08:00", m: "18:00" });
+  });
+  it("applies moves and fixed times from the app", () => {
+    const slots = [{ key: "2027-02-01#0", date: "2027-02-01" }, { key: "2027-02-02#1", date: "2027-02-02" }];
+    const out = applySlotEdits(slots, { "2027-02-01#0": { date: "2027-02-03", start: "18:30" } });
+    expect(out.map((x) => x.key)).toEqual(["2027-02-02#1", "2027-02-01#0"]);
+    expect(out[1]).toMatchObject({ date: "2027-02-03", start: "18:30", moved: true });
+    expect(applySlotEdits(slots)).toEqual(slots);
   });
   it("switches the goal only from its date", () => {
     const prof = { goal: "bulk", pendingGoal: { goal: "cut", from: "2027-01-04" } };

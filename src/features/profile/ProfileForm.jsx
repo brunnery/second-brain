@@ -80,14 +80,20 @@ export function TrainingFields({ p, set }) {
         </div>
         <Toggle on={p.backCare} onChange={(v) => set({ backCare: v })} label="Back care" />
       </div>
-      <Field label="Calendar times" hint="Used for the calendar events. Runs before the gym, easy cardio right after lifting.">
+      <Field label="Calendar times" hint="The gym visit (lifting + cardio after it) ends at this time. A morning run ends one commute before the gym starts. Single days can be moved in the app.">
         <div className="stack-sm">
-          {[["runTime", "Morning run (before gym)"], ["gymTime", "Gym start"], ["longRunTime", "Long run (Sunday)"]].map(([k, label]) => (
-            <label key={k} className="between" style={{ gap: 12 }}>
-              <span className="small">{label}</span>
-              <input type="time" className="input" style={{ width: 140 }} value={p[k] || ""} onChange={(e) => set({ [k]: e.target.value })} />
-            </label>
-          ))}
+          <label className="between" style={{ gap: 12 }}>
+            <span className="small">Done at the gym by</span>
+            <input type="time" className="input" style={{ width: 140 }} value={p.gymEnd || "08:00"} onChange={(e) => set({ gymEnd: e.target.value })} />
+          </label>
+          <label className="between" style={{ gap: 12 }}>
+            <span className="small">Home → gym (min)</span>
+            <NumInput className="input" style={{ width: 140 }} value={p.commuteMin ?? 60} onChange={(v) => set({ commuteMin: v || 0 })} />
+          </label>
+          <label className="between" style={{ gap: 12 }}>
+            <span className="small">Long run (Sunday)</span>
+            <input type="time" className="input" style={{ width: 140 }} value={p.longRunTime || "08:00"} onChange={(e) => set({ longRunTime: e.target.value })} />
+          </label>
         </div>
       </Field>
     </div>

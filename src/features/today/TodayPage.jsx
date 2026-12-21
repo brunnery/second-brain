@@ -12,8 +12,8 @@ import { useProfile } from "../profile/store.js";
 import { dayForDate } from "../training/engine/plan.js";
 import { movingAverage } from "../nutrition/engine/nutrition.js";
 import { CARDIO_TYPES, workoutById } from "../cardio/data/cardio.js";
-import { slotStartFor } from "../cardio/engine/program.js";
-import { useCardioWeek } from "../coach.js";
+import { useCardioWeek, timesFor } from "../coach.js";
+import { WeekPlanSheet, SlotSheet } from "./PlanSheets.jsx";
 import { CardioLogSheet, logSummary } from "../cardio/CardioView.jsx";
 import { useRoutineToday, routineSteps } from "../routines/RoutinesView.jsx";
 import { routineMinutes } from "../routines/programs.js";
@@ -61,6 +61,7 @@ export default function TodayPage() {
   const cardioWeek = useCardioWeek(d);
   const plannedSlot = profile.cardioMode === "program" ? cardioWeek.find((s) => s.date === d && s.program && !cardio.skipped[s.key]) : null;
   const plannedW = plannedSlot ? workoutById(plannedSlot.workoutId) : null;
+  const plannedAt = plannedSlot ? timesFor(profile, training.plan, training.moves, cardioWeek, d, cardio.skipped).starts[plannedSlot.key] : null;
   const checks = training.checks || {};
   const trainedOn = (iso) => !!checks[iso] || training.sessions.some((s) => s.date === iso && s.finishedAt);
   const trained = trainedOn(d);
@@ -176,15 +177,19 @@ export default function TodayPage() {
         ))}
         {plannedW && !noCardio && !cardioToday.length && (
           <div className="card tight" style={{ background: "var(--surface)" }}>
-            <div className="eyebrow">Plan · week {plannedSlot.program.week}{plannedSlot.program.deload ? " · deload" : ""} · {slotStartFor(plannedSlot, plannedW.minutes, profile)}</div>
+            <div className="eyebrow">Plan · week {plannedSlot.program.week}{plannedSlot.program.deload ? " · deload" : ""} · {plannedAt}{plannedSlot.moved ? " · moved" : ""}</div>
             <div className="h3">{plannedW.name} · {CARDIO_TYPES[plannedW.type].short} {plannedW.minutes}′</div>
             <div className="xs muted" style={{ marginTop: 4 }}>{plannedW.how}</div>
-            <button type="button" className="btn sm primary" style={{ marginTop: 8 }} onClick={() => setSheet("planned")}><Check size={14} /> Log as planned</button>
+            <div className="hstack wrap" style={{ gap: 6, marginTop: 8 }}>
+              <button type="button" className="btn sm primary" onClick={() => setSheet("planned")}><Check size={14} /> Log as planned</button>
+              <button type="button" className="btn sm ghost" onClick={() => setSheet("slot")}>Move / change</button>
+            </div>
           </div>
         )}
         <div className="chips">
           <button type="button" className="chip" onClick={() => { setNoCardio(false); setSheet("cardio"); }}>{plannedW ? "Log something else" : "Select training"} <ChevronRight size={12} /></button>
           <button type="button" className={`chip ${noCardio ? "on" : ""}`} aria-pressed={noCardio} onClick={() => setNoCardio(!noCardio)}>None</button>
+          {profile.cardioMode === "program" && cardioWeek.some((s) => s.program) && <button type="button" className="chip" onClick={() => setSheet("weekplan")}>Week plan <ChevronRight size={12} /></button>}
         </div>
       </div>
 
@@ -226,6 +231,8 @@ export default function TodayPage() {
       )}
       {sheet === "weight" && <WeightSheet date={d} onClose={() => setSheet(null)} />}
       {sheet === "cardio" && <CardioLogSheet initial={{ date: d }} onClose={() => setSheet(null)} />}
+      {sheet === "weekplan" && <WeekPlanSheet iso={d} onClose={() => setSheet(null)} />}
+      {sheet === "slot" && plannedSlot && <SlotSheet slot={plannedSlot} onClose={() => setSheet(null)} />}
       {sheet === "planned" && plannedW && <CardioLogSheet initial={{ date: d, type: plannedW.type, intent: plannedW.intent, minutes: plannedW.minutes, workoutId: plannedW.id, slotKey: plannedSlot.key, ...(plannedW.km ? { distance: plannedW.km } : {}) }} onClose={() => setSheet(null)} />}
       {sheet === "week" && <WeekSheet onClose={() => setSheet(null)} onPick={(iso) => { setPicked(iso === now ? null : iso); setSheet(null); }} />}
     </div>

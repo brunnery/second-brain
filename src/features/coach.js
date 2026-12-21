@@ -22,11 +22,11 @@ import { dayForDate, reorderPPL } from "./training/engine/plan.js";
 import { ROUTINES } from "./routines/programs.js";
 import { exerciseById } from "./training/data/exercises.js";
 import { CARDIO_TYPES as CT, INTENTS as INT } from "./cardio/data/cardio.js";
-import { programSlots, slotStart, goalDue, liftMinutes, DEFAULT_PROGRAM_START } from "./cardio/engine/program.js";
+import { programSlots, dayTimes, applySlotEdits, goalDue, DEFAULT_PROGRAM_START } from "./cardio/engine/program.js";
 
 const LEG_KEYS = ["legsA", "legsB", "lowerA", "lowerB"];
 
-export function cardioWeek(profile, plan, iso = today(), overrides = {}) {
+export function cardioWeek(profile, plan, iso = today(), overrides = {}, moves = {}) {
   const liftDays = (plan?.days || []).map((d) => ({ weekday: d.weekday, leg: LEG_KEYS.includes(d.key) }));
   const ws = weekStart(iso);
   // Cut plan Jan–Jun: fixed program; outside its 26 weeks the rule-based planner takes over
@@ -35,20 +35,28 @@ export function cardioWeek(profile, plan, iso = today(), overrides = {}) {
     phase: profile.phase, goal: profile.goal, prefs: profile.cardioPrefs,
     perWeek: profile.cardioPerWeek, liftDays, seed: isoWeek(ws),
   });
-  return slots.map((s, i) => {
+  const list = slots.map((s, i) => {
     const date = addDays(ws, s.weekday);
     const key = `${date}#${i}`;
     const workoutId = overrides[key] || s.workoutId;
     const w = workoutById(workoutId);
-    return { ...s, key, date, workoutId, type: w?.type || s.type, minutes: w?.minutes || s.minutes };
+    return { ...s, key, date, workoutId, baseWorkoutId: s.workoutId, intent: w?.intent || s.intent, type: w?.type || s.type, minutes: w?.minutes || s.minutes };
   });
+  // edits made in the app: another day of the week and/or a fixed time
+  return applySlotEdits(list, moves).map((s) => ({ ...s, weekday: dayIdx(s.date) }));
+}
+
+/** Clock times for one date: gym start, lifting minutes and each cardio slot's start. */
+export function timesFor(profile, plan, trainingMoves, slots, date, skipped = {}) {
+  const hasLift = !!dayForDate(plan, date, trainingMoves);
+  return dayTimes({ hasLift, profile, slots: slots.filter((x) => x.date === date && x.when && !skipped[x.key]) });
 }
 
 export function useCardioWeek(iso = today()) {
   const [profile] = useProfile();
   const [training] = useTraining();
   const [cardio] = useCardio();
-  return useMemo(() => cardioWeek(profile, training.plan, iso, cardio.overrides), [profile, training.plan, iso, cardio.overrides]);
+  return useMemo(() => cardioWeek(profile, training.plan, iso, cardio.overrides, cardio.moves), [profile, training.plan, iso, cardio.overrides, cardio.moves]);
 }
 
 export function useTargets() {
@@ -118,18 +126,16 @@ export function buildFeedEvents({ profile, training, cardio, routines, from = to
   const plan = training.plan;
   for (let w = 0; w < weeks; w++) {
     const ws = addDays(weekStart(from), w * 7);
-    const slots = cardioWeek(profile, plan, ws, cardio.overrides);
+    const slots = cardioWeek(profile, plan, ws, cardio.overrides, cardio.moves);
     for (let i = 0; i < 7; i++) {
       const date = addDays(ws, i);
       if (date < from) continue;
       const day = dayForDate(plan, date, training.moves);
-      // short cardio after lifting shares the gym slot (see liftMinutes)
-      const postMin = slots.filter((x) => x.date === date && x.when === "post" && !cardio.skipped[x.key]).reduce((a, x) => a + x.minutes, 0);
-      const liftMin = liftMinutes(profile.sessionMin || 60, postMin);
+      const tm = timesFor(profile, plan, training.moves, slots, date, cardio.skipped);
       if (day) {
         events.push({
           uid: `lift-${date}`, date, title: `🏋️ ${day.name}`,
-          ...(profile.gymTime ? { start: profile.gymTime, minutes: day ? liftMin : 0 } : {}),
+          ...(profile.cardioMode === "program" ? { start: tm.gymStart, minutes: tm.liftMin } : {}),
           desc: `${day.focus}\n` + day.items.map((it) => `• ${exerciseById(it.exerciseId, training.customExercises)?.name || "?"} ${it.role === "finisher" ? `${it.minutes || 8} min` : `${it.sets}×${it.repMin}-${it.repMax}`}`).join("\n"),
         });
       }
@@ -137,7 +143,7 @@ export function buildFeedEvents({ profile, training, cardio, routines, from = to
       for (const s of slots.filter((x) => x.date === date && !cardio.skipped[x.key])) {
         const wk = workoutById(s.workoutId);
         const l = matched[s.key];
-        const start = s.when ? slotStart(s.when, { ...profile, sessionMin: day ? liftMin : 0 }) : null;
+        const start = tm.starts[s.key];
         const time = start ? { start, minutes: s.minutes } : {};
         const icon = s.type === "run" ? "🏃" : "🔥";
         events.push(l
@@ -166,14 +172,14 @@ export function useFeedSnapshot() {
   const [cardio] = useCardio();
   const [routines] = useRoutines();
   const { plan, moves, customExercises } = training;
-  const { overrides, skipped, logs } = cardio;
+  const { overrides, skipped, logs, moves: cMoves } = cardio;
   useEffect(() => {
     if (!plan) return;
-    const events = buildFeedEvents({ profile, training: { plan, moves, customExercises }, cardio: { overrides, skipped, logs }, routines });
+    const events = buildFeedEvents({ profile, training: { plan, moves, customExercises }, cardio: { overrides, skipped, logs, moves: cMoves }, routines });
     if (JSON.stringify(getState("feed").events) !== JSON.stringify(events)) {
       setState("feed", { generatedAt: new Date().toISOString(), events });
     }
-  }, [profile, plan, moves, customExercises, overrides, skipped, logs, routines]);
+  }, [profile, plan, moves, customExercises, overrides, skipped, logs, cMoves, routines]);
 }
 
 export function applyCutPlan() {
@@ -184,7 +190,7 @@ export function applyCutPlan() {
     daysPerWeek: 6, sessionMin: 60,
     cardioMode: "program", programStart: DEFAULT_PROGRAM_START,
     cardioPrefs: ["run", "stairmaster", "bike", "inclineWalk", "walk"], cardioPerWeek: null,
-    runTime: x.runTime || "05:15", gymTime: x.gymTime || "06:50", longRunTime: x.longRunTime || "08:00",
+    gymEnd: x.gymEnd || "08:00", commuteMin: x.commuteMin ?? 60, longRunTime: x.longRunTime || "08:00",
   }), { silent: true });
   setState("training", (t) => ({ ...t, plan: reorderPPL(t.plan), moves: {} }), { silent: true });
 }

@@ -69,24 +69,46 @@ export function programSlots(ws, start = DEFAULT_PROGRAM_START, lookup) {
   });
 }
 
-/** Clock time of a slot: before the gym, after lifting, or the long run. */
-export function slotStart(when, { runTime = "05:15", gymTime = "06:50", longRunTime = "08:00", sessionMin = 60 } = {}) {
-  if (when === "am") return runTime;
-  if (when === "long") return longRunTime;
-  if (when === "post") {
-    const [h, m] = gymTime.split(":").map(Number);
-    const t = h * 60 + m + sessionMin;
-    return `${String(Math.floor(t / 60) % 24).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`;
-  }
-  return null;
-}
+/* ---------- clock times ----------
+   The gym session ends at gymEnd (default 08:00, then off to work). Short cardio after lifting
+   (≤ 25 min, leg days) fits inside the session; longer post-lift cardio makes the visit longer,
+   so it starts earlier. A morning run ends `commuteMin` before the gym starts. */
+const toMin = (t) => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
+const toHM = (n) => { const x = ((n % 1440) + 1440) % 1440; return `${String(Math.floor(x / 60)).padStart(2, "0")}:${String(x % 60).padStart(2, "0")}`; };
 
-/** Lifting minutes on a day: short post-lift cardio (≤ 25 min, leg days) fits inside the gym session,
-    longer sessions (Saturday) simply come after a full session. */
+/** Lifting minutes on a day with `postMin` of cardio after it. */
 export const liftMinutes = (sessionMin = 60, postMin = 0) => (postMin > 0 && postMin <= 25 ? Math.max(30, sessionMin - postMin) : sessionMin);
 
-export const slotStartFor = (slot, minutes, profile) =>
-  slotStart(slot.when, { ...profile, sessionMin: slot.when === "post" ? liftMinutes(profile.sessionMin || 60, minutes) : profile.sessionMin });
+/**
+ * Times for one day. slots: [{ key, when, minutes, start? }] (start = manual time, wins).
+ * returns { gymStart, liftMin, starts: { [key]: "HH:MM" } }
+ */
+export function dayTimes({ hasLift, slots = [], profile = {} }) {
+  const { sessionMin = 60, gymEnd = "08:00", commuteMin = 60, longRunTime = "08:00" } = profile;
+  const post = slots.filter((x) => x.when === "post");
+  const postMin = post.reduce((a, x) => a + x.minutes, 0);
+  const liftMin = hasLift ? liftMinutes(sessionMin, postMin) : 0;
+  const gymStart = toMin(gymEnd) - liftMin - postMin;
+  const starts = {};
+  let t = gymStart + liftMin;
+  for (const x of post) { starts[x.key] = toHM(t); t += x.minutes; }
+  for (const x of slots) {
+    if (x.when === "am") starts[x.key] = toHM(gymStart - commuteMin - x.minutes);
+    if (x.when === "long") starts[x.key] = longRunTime;
+    if (x.start) starts[x.key] = x.start;
+  }
+  return { gymStart: toHM(gymStart), liftMin, starts };
+}
+
+/**
+ * Apply manual edits from the app: moves { [key]: { date?, start? } } — another day of the
+ * same week and/or a fixed time. Slots carry { key, date }.
+ */
+export function applySlotEdits(slots, moves = {}) {
+  return slots
+    .map((x) => (moves[x.key] ? { ...x, date: moves[x.key].date || x.date, start: moves[x.key].start || null, moved: !!moves[x.key].date && moves[x.key].date !== x.date } : x))
+    .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+}
 
 /** Goal change waiting for its date (e.g. Cut from 4 Jan). */
 export const goalDue = (profile, iso) => !!profile.pendingGoal && iso >= profile.pendingGoal.from;

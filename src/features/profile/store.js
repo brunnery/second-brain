@@ -23,8 +23,8 @@ registerStore(PROFILE_KEY, () => ({
   cardioMode: "auto",          // auto = rule-based planner · program = cut plan Jan–Jun (cardio/engine/program.js)
   programStart: null,          // Monday the program starts
   pendingGoal: null,           // { goal, from } — goal switch on a later date
-  runTime: "05:15",            // calendar: morning run at home
-  gymTime: "06:50",            // calendar: lifting session start
+  gymEnd: "08:00",             // calendar: gym visit (lifting + cardio after) ends here
+  commuteMin: 60,              // calendar: morning run ends this long before the gym starts
   longRunTime: "08:00",        // calendar: Sunday long run
 }));
 
