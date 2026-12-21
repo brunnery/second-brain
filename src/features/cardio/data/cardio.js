@@ -81,26 +81,79 @@ export const CARDIO_WORKOUTS = [
   { id: "swim-easy", type: "swim", intent: "z2", name: "Easy swim", minutes: 30, how: "Relaxed laps, any stroke.", steps: [s("Swim", 1800, "moderate")] },
 ];
 
-/* ----- Cut plan Jan–Jun (see engine/program.js) ----- */
-const Z2_RUN = "Zone 2: nose breathing, full sentences. Go by feel or heart rate, not pace.";
-const easyRun = (min) => ({ id: `p-run-easy-${min}`, type: "run", intent: "z2", name: "Easy run", minutes: min, how: Z2_RUN, steps: [s("Easy run", min * 60, "moderate")] });
-const stridesRun = (min) => ({ id: `p-run-strides-${min}`, type: "run", intent: "z2", name: "Easy run + 6 strides", minutes: min, how: `${Z2_RUN} At the end 6 × 20 s quick and relaxed, not a sprint.`, steps: [s("Easy run", (min - 4) * 60, "moderate"), ...repeat(6, [s("Stride", 20, "hard"), s("Walk / jog", 20, "rest")])] });
-const z2Machine = (type, label, min, how) => ({ id: `p-${label}-z2-${min}`, type, intent: "z2", name: `Zone 2 ${type === "bike" ? "spin" : "incline walk"}`, minutes: min, how, steps: [s("Zone 2", min * 60, "moderate")] });
-const BIKE_HOW = "85–95 rpm, easy enough to breathe through the nose.";
-const INCLINE_HOW = "10–12 % incline, ~5 km/h, hands off the rails.";
+/* ----- Cut plan Jan–Jun (see engine/program.js) -----
+   Title = "Machine · amount · type". `how` = structure line + what each effort means (one per line). */
+const ZONE2 = "Zone 2 = easy: full sentences possible, nose breathing. Go by feel or heart rate, not pace — slower is fine.";
+const JOG = "Jog = very easy, just keep moving.";
+const RAILS = "Stand upright, hands off the rails.";
+const lines = (...l) => l.join("\n");
+
+const easyRun = (min) => ({
+  id: `p-run-easy-${min}`, type: "run", intent: "z2", name: `Run · ${min} min · Zone 2`, minutes: min,
+  how: lines(`Structure: ${min} min continuous, the same easy effort throughout.`, ZONE2),
+  steps: [s("Zone 2", min * 60, "moderate")],
+});
+const stridesRun = (min) => ({
+  id: `p-run-strides-${min}`, type: "run", intent: "z2", name: `Run · ${min} min · Zone 2 + strides`, minutes: min,
+  how: lines(`Structure: ${min - 4} min Zone 2, then 6 × (20 s stride / 20 s walk or jog).`, ZONE2,
+    "Stride = 20 s quick and relaxed, about your 5k pace or a bit faster. Long, smooth steps — not a sprint, never strained."),
+  steps: [s("Zone 2", (min - 4) * 60, "moderate"), ...repeat(6, [s("Stride", 20, "hard"), s("Walk / jog", 20, "rest")])],
+});
+const z2Machine = (type, label, min) => ({
+  id: `p-${label}-z2-${min}`, type, intent: "z2", name: `${type === "bike" ? "Bike" : "Incline walk"} · ${min} min · Zone 2`, minutes: min,
+  how: type === "bike"
+    ? lines(`Structure: ${min} min steady at 85–95 rpm.`, "Zone 2 = easy: you could talk the whole time and breathe through your nose. Legs should feel fresher afterwards, not tired.")
+    : lines(`Structure: ${min} min at 10–12 % incline, ~5 km/h.`, "Zone 2 = easy: you could talk the whole time and breathe through your nose. Lower the incline if your calves or back complain.", RAILS),
+  steps: [s("Zone 2", min * 60, "moderate")],
+});
+const runIntervals = (n) => ({
+  id: `p-run-${n}x4`, type: "run", intent: "interval", name: `Run · ${n} × 4 min · Intervals`, minutes: 20 + n * 4 + (n - 1) * 3,
+  how: lines(`Structure: 10 min warm-up jog · ${n} × (4 min hard / 3 min jog) · 10 min cool-down jog.`,
+    "Hard = Zone 4–5, ~90 % of max heart rate: only single words possible. Even pace across all reps — the last one hard but doable.", JOG),
+  steps: [s("Warm-up jog", 600, "easy"), ...repeat(n, [s("4 min hard", 240, "hard"), s("Jog", 180, "rest")]).slice(0, -1), s("Cool-down jog", 600, "easy")],
+});
 
 export const PROGRAM_WORKOUTS = [
   ...[30, 35, 40].map(easyRun),
   ...[30, 35, 40].map(stridesRun),
-  { id: "p-run-4x4", type: "run", intent: "interval", name: "4 × 4 min hard", minutes: 48, how: "Hard = only single words possible (Z4–5). 3 min jog between. Last rep hard but doable.", steps: [s("Warm-up jog", 600, "easy"), ...repeat(4, [s("4 min hard", 240, "hard"), s("Jog", 180, "rest")]).slice(0, -1), s("Cool-down jog", 600, "easy")] },
-  { id: "p-run-5x4", type: "run", intent: "interval", name: "5 × 4 min hard", minutes: 52, how: "Hard = only single words possible (Z4–5). 3 min jog between.", steps: [s("Warm-up jog", 600, "easy"), ...repeat(5, [s("4 min hard", 240, "hard"), s("Jog", 180, "rest")]).slice(0, -1), s("Cool-down jog", 600, "easy")] },
-  { id: "p-run-3x8", type: "run", intent: "tempo", name: "3 × 8 min threshold", minutes: 48, how: "\"Calm but hard\": short sentences still possible, a pace you could hold ~1 h. 2 min jog between.", steps: [s("Warm-up jog", 600, "easy"), ...repeat(3, [s("Threshold", 480, "hard"), s("Jog", 120, "rest")]).slice(0, -1), s("Cool-down jog", 600, "easy")] },
-  { id: "p-stairs-a-light", type: "stairmaster", intent: "interval", name: "5 × 1 min hard", minutes: 16, how: "Intro version: 1 min hard, 1 min very easy. Upright, hands off the rails.", steps: [s("Warm-up", 180, "easy"), ...repeat(5, [s("Hard", 60, "hard"), s("Very easy", 60, "rest")]), s("Cool-down", 180, "easy")] },
-  { id: "p-stairs-a", type: "stairmaster", intent: "sprint", name: "A · 8 × 1 min all out", minutes: 22, how: "Short and brutal: 1 min all out, 1 min very easy. Upright, hands off the rails.", steps: [s("Warm-up", 180, "easy"), ...repeat(8, [s("All out", 60, "max"), s("Very easy", 60, "rest")]), s("Cool-down", 180, "easy")] },
-  { id: "p-stairs-b", type: "stairmaster", intent: "interval", name: "B · 4 × 3 min hard", minutes: 24, how: "Longer hard: 3 min hard, 1:30 easy.", steps: [s("Warm-up", 180, "easy"), ...repeat(4, [s("Hard", 180, "hard"), s("Easy", 90, "rest")]), s("Cool-down", 180, "easy")] },
-  { id: "p-stairs-c", type: "stairmaster", intent: "interval", name: "C · 10 min benchmark", minutes: 16, how: "As many floors as possible in 10 min. Log the floors — this is your progress test.", steps: [s("Warm-up", 180, "easy"), s("10 min max floors", 600, "max"), s("Cool-down", 180, "easy")] },
-  ...[15, 20, 30, 40].map((m) => z2Machine("bike", "bike", m, BIKE_HOW)),
-  ...[15, 20, 30, 40].map((m) => z2Machine("inclineWalk", "incline", m, INCLINE_HOW)),
+  runIntervals(4),
+  runIntervals(5),
+  {
+    id: "p-run-3x8", type: "run", intent: "tempo", name: "Run · 3 × 8 min · Threshold", minutes: 48,
+    how: lines("Structure: 10 min warm-up jog · 3 × (8 min threshold / 2 min jog) · 10 min cool-down jog.",
+      "Threshold = \"calm but hard\": short sentences still possible, a pace you could hold for about 1 hour. Not a race — you should finish feeling you had one more rep.", JOG),
+    steps: [s("Warm-up jog", 600, "easy"), ...repeat(3, [s("Threshold", 480, "hard"), s("Jog", 120, "rest")]).slice(0, -1), s("Cool-down jog", 600, "easy")],
+  },
+  {
+    id: "p-stairs-a-light", type: "stairmaster", intent: "interval", name: "Stairs · 5 × 1 min · Intervals (intro)", minutes: 16,
+    how: lines("Structure: 3 min easy · 5 × (1 min hard / 1 min very easy) · 3 min easy.",
+      "Hard = 7–8 out of 10: breathing heavy, but not all out yet — the first weeks are for getting used to it.",
+      "Very easy = slowest level, let your breathing calm down.", RAILS),
+    steps: [s("Warm-up", 180, "easy"), ...repeat(5, [s("Hard", 60, "hard"), s("Very easy", 60, "rest")]), s("Cool-down", 180, "easy")],
+  },
+  {
+    id: "p-stairs-a", type: "stairmaster", intent: "sprint", name: "Stairs · 8 × 1 min · All out", minutes: 22,
+    how: lines("Structure: 3 min easy · 8 × (1 min all out / 1 min very easy) · 3 min easy.",
+      "All out = the highest level you can hold for the full minute, 9–10 out of 10. Same level for all 8 — if you can't finish a rep, start lower next time.",
+      "Very easy = slowest level, recover fully.", RAILS),
+    steps: [s("Warm-up", 180, "easy"), ...repeat(8, [s("All out", 60, "max"), s("Very easy", 60, "rest")]), s("Cool-down", 180, "easy")],
+  },
+  {
+    id: "p-stairs-b", type: "stairmaster", intent: "interval", name: "Stairs · 4 × 3 min · Intervals", minutes: 24,
+    how: lines("Structure: 3 min easy · 4 × (3 min hard / 1:30 easy) · 3 min easy.",
+      "Hard = 8 out of 10: breathing heavy, you couldn't hold it much longer than the 3 minutes.",
+      "Easy = slow level, recover enough to do the next one at the same level.", RAILS),
+    steps: [s("Warm-up", 180, "easy"), ...repeat(4, [s("Hard", 180, "hard"), s("Easy", 90, "rest")]), s("Cool-down", 180, "easy")],
+  },
+  {
+    id: "p-stairs-c", type: "stairmaster", intent: "interval", name: "Stairs · 10 min · Benchmark", minutes: 16,
+    how: lines("Structure: 3 min easy · 10 min max · 3 min easy.",
+      "Max = as many floors as possible in 10 minutes. Pace it evenly (start controlled, last 2 min everything).",
+      "Log the floors — the test comes back every 4 weeks, so you see your progress.", RAILS),
+    steps: [s("Warm-up", 180, "easy"), s("10 min max floors", 600, "max"), s("Cool-down", 180, "easy")],
+  },
+  ...[15, 20, 30, 40].map((m) => z2Machine("bike", "bike", m)),
+  ...[15, 20, 30, 40].map((m) => z2Machine("inclineWalk", "incline", m)),
 ];
 
 const longRun = (id) => {
@@ -109,10 +162,16 @@ const longRun = (id) => {
   const km = Number(m[1]);
   const prog = !!m[2];
   const minutes = Math.round(km * 6.8);
+  const fuel = km >= 12 ? "Over ~75 min: bring water and a gel or something sweet." : "";
   return {
-    id, type: "run", intent: "z2", name: `Long run ${km} km${prog ? " · fast finish" : ""}`, minutes, km,
-    how: prog ? `Zone 2, the last 3 km steady (threshold feel). Bring water / a gel if over 75 min.` : `Zone 2 the whole way. Slow is fine. Bring water / a gel if over 75 min.`,
-    steps: prog ? [s("Zone 2", Math.round((km - 3) * 6.8 * 60), "moderate"), s("Last 3 km steady", Math.round(3 * 6 * 60), "hard")] : [s("Zone 2", minutes * 60, "moderate")],
+    id, type: "run", intent: "z2", name: `Run · ${km} km · ${prog ? "Zone 2 + fast finish" : "Zone 2"}`, minutes, km,
+    how: lines(
+      prog ? `Structure: ${km - 3} km Zone 2, then the last 3 km at threshold.` : `Structure: ${km} km continuous in Zone 2.`,
+      ZONE2,
+      ...(prog ? ["Threshold = \"calm but hard\": short sentences still possible, a pace you could hold for about 1 hour."] : []),
+      ...(fuel ? [fuel] : []),
+    ),
+    steps: prog ? [s("Zone 2", Math.round((km - 3) * 6.8 * 60), "moderate"), s("Last 3 km threshold", Math.round(3 * 6 * 60), "hard")] : [s("Zone 2", minutes * 60, "moderate")],
   };
 };
 

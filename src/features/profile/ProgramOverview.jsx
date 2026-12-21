@@ -51,7 +51,7 @@ export default function ProgramOverview({ p, set }) {
               <span className="icon-tile" style={{ "--tile": t.color, fontSize: 11, fontWeight: 700 }}>{WEEKDAYS[d.weekday]}</span>
               <div className="grow">
                 <div style={{ fontWeight: 650 }}>{w.name}</div>
-                <div className="meta">{t.name} · {w.minutes} min · {LIFT[d.weekday] !== "–" ? `${LIFT[d.weekday]} day` : "rest from lifting"}</div>
+                <div className="meta">{LIFT[d.weekday] !== "–" ? `${LIFT[d.weekday]} day` : "No lifting"} · ~{w.minutes} min</div>
               </div>
               <div className="xs faint" style={{ textAlign: "right" }}>{time}<br />{WHEN[d.when]}</div>
             </div>

@@ -77,7 +77,7 @@ export function SlotSheet({ slot, onClose }) {
         <Field label="Workout">
           <select className="input" value={wid} onChange={(e) => setWid(e.target.value)}>
             {alternatives(cur, profile.cardioPrefs).map((w) => (
-              <option key={w.id} value={w.id}>{CARDIO_TYPES[w.type].short} · {w.name} · {w.minutes}′</option>
+              <option key={w.id} value={w.id}>{w.name.includes(" · ") ? w.name : `${CARDIO_TYPES[w.type].short} · ${w.name} · ${w.minutes}′`}</option>
             ))}
           </select>
         </Field>
@@ -123,7 +123,7 @@ export function WeekPlanSheet({ iso, onClose }) {
                       <span style={{ width: 8, height: 8, borderRadius: 2, background: CARDIO_TYPES[s.type].color, flex: "none" }} />
                       <div className="grow">
                         <div style={{ fontWeight: 600 }}>{w?.name}</div>
-                        <div className="meta">{CARDIO_TYPES[s.type].short} {s.minutes}′ · {off ? "skipped" : tm.starts[s.key] || "any time"}{s.moved ? " · moved" : ""}{s.start ? " · fixed time" : ""}</div>
+                        <div className="meta">~{s.minutes}′ · {off ? "skipped" : tm.starts[s.key] || "any time"}{s.moved ? " · moved" : ""}{s.start ? " · fixed time" : ""}</div>
                       </div>
                       <ChevronRight size={16} className="faint" />
                     </button>

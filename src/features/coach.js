@@ -148,8 +148,11 @@ export function buildFeedEvents({ profile, training, cardio, routines, from = to
         const icon = s.type === "run" ? "🏃" : "🔥";
         events.push(l
           ? { uid: `cardio-${s.key}`, date, ...time, title: `✅ ${CT[l.type]?.short || "Cardio"} ${l.minutes}′`, desc: l.note || "" }
-          : { uid: `cardio-${s.key}`, date, ...time, title: `${icon} ${wk?.name} · ${CT[s.type].short} ${s.minutes}′`,
-            desc: `${s.program ? `Cut plan · week ${s.program.week}${s.program.deload ? " (deload)" : ""}\n` : ""}${INT[s.intent].name}: ${wk?.how || ""}` });
+          : s.program
+            ? { uid: `cardio-${s.key}`, date, ...time, title: `${icon} ${wk?.name}`,
+              desc: `${wk?.how || ""}\n\nCut plan · week ${s.program.week}${s.program.deload ? " (deload)" : ""}` }
+            : { uid: `cardio-${s.key}`, date, ...time, title: `${icon} ${wk?.name} · ${CT[s.type].short} ${s.minutes}′`,
+              desc: `${INT[s.intent].name}: ${wk?.how || ""}` });
       }
       const rid = routines.schedule[i];
       if (rid) {

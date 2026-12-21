@@ -178,8 +178,8 @@ export default function TodayPage() {
         {plannedW && !noCardio && !cardioToday.length && (
           <div className="card tight" style={{ background: "var(--surface)" }}>
             <div className="eyebrow">Plan · week {plannedSlot.program.week}{plannedSlot.program.deload ? " · deload" : ""} · {plannedAt}{plannedSlot.moved ? " · moved" : ""}</div>
-            <div className="h3">{plannedW.name} · {CARDIO_TYPES[plannedW.type].short} {plannedW.minutes}′</div>
-            <div className="xs muted" style={{ marginTop: 4 }}>{plannedW.how}</div>
+            <div className="h3">{plannedW.name}</div>
+            <div className="xs muted" style={{ marginTop: 4, whiteSpace: "pre-line" }}>{plannedW.how}</div>
             <div className="hstack wrap" style={{ gap: 6, marginTop: 8 }}>
               <button type="button" className="btn sm primary" onClick={() => setSheet("planned")}><Check size={14} /> Log as planned</button>
               <button type="button" className="btn sm ghost" onClick={() => setSheet("slot")}>Move / change</button>

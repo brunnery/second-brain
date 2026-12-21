@@ -124,7 +124,7 @@ function SlotCard({ slot, log, prefs, onShuffle, onStart, onLog, onSkip, onEdit,
         </div>
         {skipped && <span className="badge" style={{ "--b": "var(--muted)" }}>skipped</span>}
       </div>
-      {w?.how && <div className="small" style={{ marginTop: 8 }}>{w.how}</div>}
+      {w?.how && <div className="small" style={{ marginTop: 8, whiteSpace: "pre-line" }}>{w.how}</div>}
       <div className="hstack wrap" style={{ gap: 6, marginTop: 10 }}>
         <button className="btn sm primary" onClick={onStart}><Play size={14} /> Start</button>
         <button className="btn sm" onClick={onLog}><Check size={14} /> Log what I did</button>
