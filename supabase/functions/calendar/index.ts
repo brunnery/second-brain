@@ -3,7 +3,8 @@
 // so this function only formats; all planning logic stays in the app.
 //
 // Deploy: Dashboard → Edge Functions → Deploy new function → "Via editor" → name: calendar → paste → Deploy.
-// Then: turn OFF "Verify JWT" for this function, and add the secret FEED_TOKEN (long random string).
+// Then: turn OFF "Verify JWT" for this function. Access: the secret FEED_TOKEN, or a token whose
+// SHA-256 equals FEED_TOKEN_SHA256 below (lets the token be changed by redeploying, without dashboard secrets).
 // Feed URL: https://<project>.supabase.co/functions/v1/calendar?token=<FEED_TOKEN>
 
 type Ev = { uid: string; date: string; title: string; start?: string; minutes?: number; desc?: string; alarm?: boolean };
@@ -14,7 +15,7 @@ const TZ = [
   "BEGIN:STANDARD", "TZOFFSETFROM:+0200", "TZOFFSETTO:+0100", "TZNAME:CET", "DTSTART:19701025T030000", "RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU", "END:STANDARD",
   "END:VTIMEZONE",
 ];
-const esc = (s = "") => String(s).replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/,/g, "\\,").replace(/;/g, "\;");
+const esc = (s = "") => String(s).replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/,/g, "\\,").replace(/;/g, "\\;");
 const enc = new TextEncoder();
 function fold(line: string) {
   if (enc.encode(line).length <= 75) return line;
@@ -58,9 +59,17 @@ function buildIcs(events: Ev[]) {
   return lines.map(fold).join("\r\n") + "\r\n";
 }
 
+const FEED_TOKEN_SHA256 = "d9e7f1ad6d59608f8942300ba92806f7fb8ec53cbf29b0b3c4f1f39bcc38f1e7";
+async function sha256(s: string) {
+  const d = await crypto.subtle.digest("SHA-256", enc.encode(s));
+  return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 Deno.serve(async (req) => {
   const token = new URL(req.url).searchParams.get("token");
-  if (!token || token !== Deno.env.get("FEED_TOKEN")) return new Response("Not found", { status: 404 });
+  const secret = Deno.env.get("FEED_TOKEN");
+  const ok = !!token && ((secret && token === secret) || (await sha256(token)) === FEED_TOKEN_SHA256);
+  if (!ok) return new Response("Not found", { status: 404 });
 
   const url = Deno.env.get("SUPABASE_URL")!;
   const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
