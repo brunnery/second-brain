@@ -54,6 +54,7 @@ export default function TodayPage() {
   const rt = useRoutineToday(d);
   const [playing, setPlaying] = useState(false);
   const [sheet, setSheet] = useState(null);
+  const [showHow, setShowHow] = useState(false); // planned cardio: description only after a tap
   const dayLabel = fromISO(d).toLocaleDateString("en-GB", { weekday: "long" });
 
   const day = dayForDate(training.plan, d, training.moves);
@@ -177,9 +178,15 @@ export default function TodayPage() {
         ))}
         {plannedW && !noCardio && !cardioToday.length && (
           <div className="card tight" style={{ background: "var(--surface)" }}>
-            <div className="eyebrow">Plan · week {plannedSlot.program.week}{plannedSlot.program.deload ? " · deload" : ""} · {plannedAt}{plannedSlot.moved ? " · moved" : ""}</div>
-            <div className="h3">{plannedW.name}</div>
-            <div className="xs muted" style={{ marginTop: 4, whiteSpace: "pre-line" }}>{plannedW.how}</div>
+            <button type="button" className="between" aria-expanded={showHow} onClick={() => setShowHow((v) => !v)}
+              style={{ width: "100%", background: "none", border: 0, color: "inherit", textAlign: "left", padding: 0, cursor: "pointer", gap: 8 }}>
+              <span>
+                <span className="eyebrow" style={{ display: "block" }}>Plan · week {plannedSlot.program.week}{plannedSlot.program.deload ? " · deload" : ""} · {plannedAt}{plannedSlot.moved ? " · moved" : ""}</span>
+                <span className="h3" style={{ display: "block" }}>{plannedW.name}</span>
+              </span>
+              <ChevronRight size={16} className="faint" style={{ flex: "none", transform: showHow ? "rotate(90deg)" : "none", transition: "transform .15s" }} />
+            </button>
+            {showHow && <div className="xs muted" style={{ marginTop: 6, whiteSpace: "pre-line" }}>{plannedW.how}</div>}
             <div className="hstack wrap" style={{ gap: 6, marginTop: 8 }}>
               <button type="button" className="btn sm primary" onClick={() => setSheet("planned")}><Check size={14} /> Log as planned</button>
               <button type="button" className="btn sm ghost" onClick={() => setSheet("slot")}>Move / change</button>
