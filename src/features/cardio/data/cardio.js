@@ -95,7 +95,8 @@ const easyRun = (min) => ({
 });
 const stridesRun = (min) => ({
   id: `p-run-strides-${min}`, type: "run", intent: "z2", name: `Run · ${min} min · Zone 2 + strides`, minutes: min,
-  how: lines(`Structure: ${min - 4} min Zone 2, then 6 × (20 s stride / 20 s walk or jog).`, ZONE2,
+  how: lines(`Structure: ${min - 4} min Zone 2, then 6 × (20 s stride / 20 s walk or jog).`,
+    "6 × 20 s = 6 strides in a row: 20 s stride, then 20 s walking or jogging back before the next one.", ZONE2,
     "Stride = 20 s quick and relaxed, about your 5k pace or a bit faster. Long, smooth steps — not a sprint, never strained."),
   steps: [s("Zone 2", (min - 4) * 60, "moderate"), ...repeat(6, [s("Stride", 20, "hard"), s("Walk / jog", 20, "rest")])],
 });
@@ -109,6 +110,7 @@ const z2Machine = (type, label, min) => ({
 const runIntervals = (n) => ({
   id: `p-run-${n}x4`, type: "run", intent: "interval", name: `Run · ${n} × 4 min · Intervals`, minutes: 20 + n * 4 + (n - 1) * 3,
   how: lines(`Structure: 10 min warm-up jog · ${n} × (4 min hard / 3 min jog) · 10 min cool-down jog.`,
+    `${n} × 4 min = ${n} rounds: run 4 min hard, then jog 3 min easy to recover, then the next round. No jog after the last one — go straight into the cool-down.`,
     "Hard = Zone 4–5, ~90 % of max heart rate: only single words possible. Even pace across all reps — the last one hard but doable.", JOG),
   steps: [s("Warm-up jog", 600, "easy"), ...repeat(n, [s("4 min hard", 240, "hard"), s("Jog", 180, "rest")]).slice(0, -1), s("Cool-down jog", 600, "easy")],
 });
@@ -121,12 +123,14 @@ export const PROGRAM_WORKOUTS = [
   {
     id: "p-run-3x8", type: "run", intent: "tempo", name: "Run · 3 × 8 min · Threshold", minutes: 48,
     how: lines("Structure: 10 min warm-up jog · 3 × (8 min threshold / 2 min jog) · 10 min cool-down jog.",
+      "3 × 8 min = 3 rounds: 8 min at threshold, then 2 min easy jog, then the next round.",
       "Threshold = \"calm but hard\": short sentences still possible, a pace you could hold for about 1 hour. Not a race — you should finish feeling you had one more rep.", JOG),
     steps: [s("Warm-up jog", 600, "easy"), ...repeat(3, [s("Threshold", 480, "hard"), s("Jog", 120, "rest")]).slice(0, -1), s("Cool-down jog", 600, "easy")],
   },
   {
     id: "p-stairs-a-light", type: "stairmaster", intent: "interval", name: "Stairs · 5 × 1 min · Intervals (intro)", minutes: 16,
     how: lines("Structure: 3 min easy · 5 × (1 min hard / 1 min very easy) · 3 min easy.",
+      "5 × 1 min = 5 rounds: 1 min hard, then 1 min very easy, then the next round.",
       "Hard = 7–8 out of 10: breathing heavy, but not all out yet — the first weeks are for getting used to it.",
       "Very easy = slowest level, let your breathing calm down.", RAILS),
     steps: [s("Warm-up", 180, "easy"), ...repeat(5, [s("Hard", 60, "hard"), s("Very easy", 60, "rest")]), s("Cool-down", 180, "easy")],
@@ -134,6 +138,7 @@ export const PROGRAM_WORKOUTS = [
   {
     id: "p-stairs-a", type: "stairmaster", intent: "sprint", name: "Stairs · 8 × 1 min · All out", minutes: 22,
     how: lines("Structure: 3 min easy · 8 × (1 min all out / 1 min very easy) · 3 min easy.",
+      "8 × 1 min = 8 rounds: 1 min all out, then 1 min very easy to catch your breath, then the next round.",
       "All out = the highest level you can hold for the full minute, 9–10 out of 10. Same level for all 8 — if you can't finish a rep, start lower next time.",
       "Very easy = slowest level, recover fully.", RAILS),
     steps: [s("Warm-up", 180, "easy"), ...repeat(8, [s("All out", 60, "max"), s("Very easy", 60, "rest")]), s("Cool-down", 180, "easy")],
@@ -141,6 +146,7 @@ export const PROGRAM_WORKOUTS = [
   {
     id: "p-stairs-b", type: "stairmaster", intent: "interval", name: "Stairs · 4 × 3 min · Intervals", minutes: 24,
     how: lines("Structure: 3 min easy · 4 × (3 min hard / 1:30 easy) · 3 min easy.",
+      "4 × 3 min = 4 rounds: climb 3 min hard, then 1 min 30 s easy to recover, then the next round.",
       "Hard = 8 out of 10: breathing heavy, you couldn't hold it much longer than the 3 minutes.",
       "Easy = slow level, recover enough to do the next one at the same level.", RAILS),
     steps: [s("Warm-up", 180, "easy"), ...repeat(4, [s("Hard", 180, "hard"), s("Easy", 90, "rest")]), s("Cool-down", 180, "easy")],
