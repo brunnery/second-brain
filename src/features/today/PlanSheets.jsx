@@ -2,7 +2,7 @@
    move it to another day of the week, fix its time, swap the workout, skip it. */
 import { useState } from "react";
 import { ChevronRight, RotateCcw } from "lucide-react";
-import { Sheet, Field, Chips, toast } from "../../components/ui.jsx";
+import { Sheet, Field, Chips, toast, TimeInput } from "../../components/ui.jsx";
 import { useCardio } from "../cardio/store.js";
 import { useTraining } from "../training/store.js";
 import { useProfile } from "../profile/store.js";
@@ -70,7 +70,7 @@ export function SlotSheet({ slot, onClose }) {
         </Field>
         <Field label="Time" hint={`Empty = automatic${autoAt ? ` (${autoAt})` : ""} from Goals & setup → Setup.`}>
           <div className="hstack" style={{ gap: 8 }}>
-            <input type="time" className="input grow" value={start} onChange={(e) => setStart(e.target.value)} />
+            <TimeInput className="input grow" value={start} onChange={(e) => setStart(e.target.value)} />
             {start && <button className="btn sm ghost" onClick={() => setStart("")}>Auto</button>}
           </div>
         </Field>

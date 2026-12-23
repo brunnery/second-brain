@@ -305,4 +305,4 @@ textarea.input { min-height: 80px; resize: vertical; }
 /* DateInput: Swiss-formatted text with the native date picker invisibly on top */
 .date-input { position: relative; display: block; }
 .date-input .date-shown { display: flex; align-items: center; }
-.date-input input[type="date"] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; -webkit-appearance: none; appearance: none; border: 0; padding: 0; }
+.date-input input[type="date"], .date-input input[type="time"] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; -webkit-appearance: none; appearance: none; border: 0; padding: 0; }

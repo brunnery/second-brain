@@ -1,6 +1,6 @@
 /* Profile + goal pickers, shared by onboarding and the Goals sheet. */
 import { Check } from "lucide-react";
-import { Field, Chips, NumInput, Toggle } from "../../components/ui.jsx";
+import { Field, Chips, NumInput, Toggle, TimeInput } from "../../components/ui.jsx";
 import { GOALS, PHASES, LIFESTYLE, SESSION_LENGTHS } from "./goals.js";
 import { CARDIO_TYPES, ALL_PREF_TYPES } from "../cardio/data/cardio.js";
 import ProgramOverview from "./ProgramOverview.jsx";
@@ -84,7 +84,7 @@ export function TrainingFields({ p, set }) {
         <div className="stack-sm">
           <label className="between" style={{ gap: 12 }}>
             <span className="small">Done at the gym by</span>
-            <input type="time" className="input" style={{ width: 140 }} value={p.gymEnd || "08:00"} onChange={(e) => set({ gymEnd: e.target.value })} />
+            <TimeInput className="input" style={{ width: 140 }} value={p.gymEnd || "08:00"} onChange={(e) => set({ gymEnd: e.target.value })} />
           </label>
           <label className="between" style={{ gap: 12 }}>
             <span className="small">Home → gym (min)</span>
@@ -92,7 +92,7 @@ export function TrainingFields({ p, set }) {
           </label>
           <label className="between" style={{ gap: 12 }}>
             <span className="small">Long run (Sunday)</span>
-            <input type="time" className="input" style={{ width: 140 }} value={p.longRunTime || "08:00"} onChange={(e) => set({ longRunTime: e.target.value })} />
+            <TimeInput className="input" style={{ width: 140 }} value={p.longRunTime || "08:00"} onChange={(e) => set({ longRunTime: e.target.value })} />
           </label>
         </div>
       </Field>

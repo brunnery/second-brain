@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { Target, Scale, Cloud, Download, Upload, CalendarDays, Trash2, ChevronRight, Info, Copy, Clock, UtensilsCrossed, Bell } from "lucide-react";
-import { PageHead, Field, toast } from "../../components/ui.jsx";
+import { PageHead, Field, toast, TimeInput } from "../../components/ui.jsx";
 import { go } from "../../app/router.js";
 import { useProfile } from "../profile/store.js";
 import { GOALS } from "../profile/goals.js";
@@ -33,7 +33,7 @@ function CalendarSection() {
   return (
     <div className="stack">
       <div className="small muted">Your lifting sessions, runs and cardio (with times from Goals & setup → Setup) and your evening routines for the next 8 weeks — routines get a reminder at their time.</div>
-      <Field label="Evening routine time"><input type="time" className="input" value={profile.routineTime} onChange={(e) => setProfile((p) => ({ ...p, routineTime: e.target.value }))} /></Field>
+      <Field label="Evening routine time"><TimeInput className="input" value={profile.routineTime} onChange={(e) => setProfile((p) => ({ ...p, routineTime: e.target.value }))} /></Field>
       <button className="btn primary" onClick={() => { downloadFile("second-brain.ics", buildIcs(getState("feed").events), "text/calendar"); toast("Calendar file downloaded — open it to import"); }}>
         <Download size={16} /> Download .ics (one-time import)
       </button>

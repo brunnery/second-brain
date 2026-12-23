@@ -194,3 +194,15 @@ export function DateInput({ value, onChange, className = "input", placeholder = 
     </span>
   );
 }
+
+/* Time field always shown in 24 h (08:15, 21:00), whatever the phone's region; tapping opens the native picker. */
+export function TimeInput({ value, onChange, className = "input", style, ...rest }) {
+  const extra = className.split(" ").filter((c) => c && c !== "input").join(" ");
+  const shown = /^\d{2}:\d{2}/.test(value || "") ? value.slice(0, 5) : "--:--";
+  return (
+    <span className={`date-input ${extra}`} style={style}>
+      <span className={`input date-shown ${value ? "" : "muted"}`} aria-hidden="true">{shown}</span>
+      <input type="time" value={value || ""} onChange={onChange} {...rest} />
+    </span>
+  );
+}
