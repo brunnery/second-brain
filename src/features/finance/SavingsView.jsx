@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Plus, Landmark, Target, Trash2 } from "lucide-react";
 import { useFinance, balanceOf, netWorthSeries, goalProgress } from "./engine.js";
-import { Sheet, Field, NumInput, Chips, Empty, Bar, toast } from "../../components/ui.jsx";
+import { Sheet, Field, NumInput, Chips, Empty, Bar, toast, DateInput } from "../../components/ui.jsx";
 import { LineChart } from "../../components/charts.jsx";
 import { today, fmtShort, fmtMonth } from "../../lib/dates.js";
 import { money, moneyShort } from "../../lib/format.js";
@@ -50,7 +50,7 @@ function GoalSheet({ goal, onClose }) {
         <Field label="Goal"><input className="input" value={g.name} onChange={(e) => setG({ ...g, name: e.target.value })} placeholder="e.g. Road bike, emergency fund" /></Field>
         <div className="grid2">
           <Field label="Target CHF"><NumInput value={g.target} onChange={(v) => setG({ ...g, target: v })} /></Field>
-          <Field label="By (optional)"><input type="date" className="input" value={g.date || ""} onChange={(e) => setG({ ...g, date: e.target.value })} /></Field>
+          <Field label="By (optional)"><DateInput value={g.date || ""} onChange={(e) => setG({ ...g, date: e.target.value })} /></Field>
         </div>
         <Field label="Track with">
           <Chips value={g.accountId || ""} onChange={(v) => setG({ ...g, accountId: v })} options={[["", "Manual amount"], ...fin.accounts.map((a) => [a.id, a.name])]} />

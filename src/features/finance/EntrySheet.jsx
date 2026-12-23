@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Check, Users, X, Plus } from "lucide-react";
 import { useFinance, feedbackFor, CAT_COLORS, NEED, needOf, knownPeople, splitEqually, myShare } from "./engine.js";
-import { Sheet, Field, NumInput, Chips, Toggle, toast } from "../../components/ui.jsx";
+import { Sheet, Field, NumInput, Chips, Toggle, toast, DateInput } from "../../components/ui.jsx";
 import { today } from "../../lib/dates.js";
 import { money } from "../../lib/format.js";
 import { uid } from "../../lib/uid.js";
@@ -78,7 +78,7 @@ export default function EntrySheet({ initial, onClose, onSaved }) {
           </Field>
         )}
         <div className="grid2">
-          <Field label="Date"><input type="date" className="input" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></Field>
+          <Field label="Date"><DateInput value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></Field>
           <Field label="Note"><input className="input" value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} placeholder="e.g. round of drinks" /></Field>
         </div>
 

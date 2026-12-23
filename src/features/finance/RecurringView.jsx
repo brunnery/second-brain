@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Plus, Trash2, Repeat } from "lucide-react";
 import { useFinance, upcoming } from "./engine.js";
-import { Sheet, Field, NumInput, Chips, Empty, toast } from "../../components/ui.jsx";
+import { Sheet, Field, NumInput, Chips, Empty, toast, DateInput } from "../../components/ui.jsx";
 import { today, fmtShort } from "../../lib/dates.js";
 import { money } from "../../lib/format.js";
 import { uid } from "../../lib/uid.js";
@@ -30,8 +30,8 @@ function RecurringSheet({ initial, onClose }) {
         <div className="grid2">
           {r.interval !== "weekly" && <Field label="Day of month"><NumInput value={r.day} onChange={(v) => setR({ ...r, day: Math.max(1, Math.min(31, Math.round(v || 1))) })} /></Field>}
           {r.interval === "yearly" && <Field label="Month (1–12)"><NumInput value={r.month} onChange={(v) => setR({ ...r, month: Math.max(1, Math.min(12, Math.round(v || 1))) })} /></Field>}
-          <Field label="Starts"><input type="date" className="input" value={r.start} onChange={(e) => setR({ ...r, start: e.target.value })} /></Field>
-          <Field label="Ends (optional)"><input type="date" className="input" value={r.end || ""} onChange={(e) => setR({ ...r, end: e.target.value })} /></Field>
+          <Field label="Starts"><DateInput value={r.start} onChange={(e) => setR({ ...r, start: e.target.value })} /></Field>
+          <Field label="Ends (optional)"><DateInput value={r.end || ""} onChange={(e) => setR({ ...r, end: e.target.value })} /></Field>
         </div>
         <button className="btn primary" disabled={!ok} onClick={save}>Save</button>
         {r.id && <button className="btn danger" onClick={() => { setFin((x) => ({ ...x, recurring: x.recurring.filter((y) => y.id !== r.id) })); toast("Removed (past entries stay)"); onClose(); }}><Trash2 size={15} /> Remove</button>}

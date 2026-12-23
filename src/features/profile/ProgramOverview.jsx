@@ -1,6 +1,6 @@
 /* Cut plan Jan–Jun: status, phases and the weekly template (Goals & setup → Cardio). */
 import { CalendarDays } from "lucide-react";
-import { Field } from "../../components/ui.jsx";
+import { Field, DateInput } from "../../components/ui.jsx";
 import { CARDIO_TYPES, workoutById } from "../cardio/data/cardio.js";
 import { programWeek, programDays, dayTimes, PROGRAM_PHASES, PROGRAM_WEEKS, DEFAULT_PROGRAM_START, programEnd } from "../cardio/engine/program.js";
 import { today, addDays, weekStart, daysBetween, fmtShort, WEEKDAYS } from "../../lib/dates.js";
@@ -28,7 +28,7 @@ export default function ProgramOverview({ p, set }) {
       </div>
 
       <Field label="Start (Monday)">
-        <input type="date" className="input" value={start} onChange={(e) => e.target.value && set({ programStart: weekStart(e.target.value) })} />
+        <DateInput value={start} onChange={(e) => e.target.value && set({ programStart: weekStart(e.target.value) })} />
       </Field>
 
       <div className="stack-sm">

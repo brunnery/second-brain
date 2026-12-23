@@ -43,7 +43,25 @@ export function Chips({ value, onChange, options, multi = false, scroll = false 
   );
 }
 
+/* iOS keeps fixed elements full-height when the keyboard opens, so the sheet's
+   inputs end up under it. Follow the visual viewport instead: the backdrop
+   shrinks to the visible area and the sheet sits right above the keyboard. */
+function useVisibleViewport() {
+  const [box, setBox] = useState(null);
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return undefined;
+    const update = () => setBox(vv.height < window.innerHeight - 1 ? { top: vv.offsetTop, height: vv.height } : null);
+    vv.addEventListener("resize", update);
+    vv.addEventListener("scroll", update);
+    update();
+    return () => { vv.removeEventListener("resize", update); vv.removeEventListener("scroll", update); };
+  }, []);
+  return box;
+}
+
 export function Sheet({ title, onClose, children, area }) {
+  const box = useVisibleViewport();
   useEffect(() => {
     const onKey = (e) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
@@ -51,7 +69,7 @@ export function Sheet({ title, onClose, children, area }) {
     return () => { window.removeEventListener("keydown", onKey); document.body.style.overflow = ""; };
   }, [onClose]);
   return (
-    <div className="sheet-backdrop" onClick={onClose}>
+    <div className="sheet-backdrop" onClick={onClose} style={box ? { top: box.top, height: box.height, bottom: "auto" } : undefined}>
       <div className={`sheet ${area ? `area-${area}` : ""}`} role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
         <div className="grab" />
         <div className="sheet-head">
@@ -163,5 +181,16 @@ export function NumInput({ value, onChange, placeholder, className = "input", st
         const n = parseFloat(e.target.value.replace(",", "."));
         onChange(Number.isFinite(n) ? n : null);
       }} {...rest} />
+  );
+}
+
+/* Date field shown as 24.12.2026 whatever the phone's region; tapping still opens the native picker. */
+export function DateInput({ value, onChange, className = "input", placeholder = "dd.mm.yyyy", ...rest }) {
+  const shown = /^\d{4}-\d{2}-\d{2}$/.test(value || "") ? value.split("-").reverse().join(".") : "";
+  return (
+    <span className="date-input">
+      <span className={`${className} date-shown ${shown ? "" : "muted"}`} aria-hidden="true">{shown || placeholder}</span>
+      <input type="date" value={value || ""} onChange={onChange} {...rest} />
+    </span>
   );
 }

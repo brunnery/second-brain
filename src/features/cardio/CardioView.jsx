@@ -6,7 +6,7 @@ import { useBody, latestWeight } from "../body/store.js";
 import { CARDIO_TYPES, CARDIO_WORKOUTS, INTENTS, workoutById, ALL_PREF_TYPES } from "./data/cardio.js";
 import { estimateKcal, shuffleWorkout, intensityOfIntent, matchLogs } from "./engine/cardio.js";
 import { useCardioWeek } from "../coach.js";
-import { Sheet, Field, NumInput, Chips, toast, Empty } from "../../components/ui.jsx";
+import { Sheet, Field, NumInput, Chips, toast, Empty, DateInput } from "../../components/ui.jsx";
 import StepPlayer from "../../components/StepPlayer.jsx";
 import { today, relDay, weekStart, addDays, fmtDay } from "../../lib/dates.js";
 import { duration, num, pace } from "../../lib/format.js";
@@ -53,7 +53,7 @@ export function CardioLogSheet({ initial, onClose }) {
         </Field>
         <div className="grid2">
           <Field label="Minutes"><NumInput value={f.minutes} onChange={(v) => set({ minutes: v })} /></Field>
-          <Field label="Date"><input type="date" className="input" value={f.date} onChange={(e) => set({ date: e.target.value })} /></Field>
+          <Field label="Date"><DateInput value={f.date} onChange={(e) => set({ date: e.target.value })} /></Field>
         </div>
         {type.fields.length > 0 && (
           <div className="grid2">
