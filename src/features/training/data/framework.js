@@ -41,7 +41,7 @@ export const FRAMEWORK = {
     kind: "legs", name: "Legs A", focus: "Knee focus",
     blocks: [
       { title: "Warm-up", text: "5 min bike, balance pad 2 × 30 s per leg, then ramp-up sets (6 · 4 · 2 reps)." },
-      { title: "Main squat · heavy", lines: [L(1, 5, 2, 3, "Top set"), L(2, 6, 2, 2.5, "Back-off")], options: ["Barbell back squat", "Hack squat (rack busy)", "Leg press (rack busy)"], note: "Never to failure. Back squat is the squat your back tolerates best." },
+      { title: "Main squat · heavy", lines: [L(1, 5, 2, 3, "Top set"), L(2, 6, 2, 2.5, "Back-off")], options: ["Barbell back squat", "Leg press"], note: "Never to failure. Back squat is the squat your back tolerates best." },
       { title: "SS · knee extension + leg curl", lines: [L(2, 10, 1, 0, "Extension"), L(2, 10, 1, 1, "Curl")], options: ["Leg extension", "Seated or lying leg curl"] },
       { title: "SS · calves (soleus) + shins", lines: [L(3, 12, 1, 0, "Soleus"), L(2, 15, 1, 1, "Tib bar")], options: ["Bent-knee calf raise on the leg press", "Seated calf raise", "Tib bar"], note: "Slow, 1 s pause at the bottom — for running." },
       { title: "Hip stability", lines: [L(2, 15, 1, 1)], options: ["Abductor machine", "Cable hip abduction", "Band side walks"] },
