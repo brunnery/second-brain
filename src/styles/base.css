@@ -41,6 +41,9 @@ img { max-width: 100%; display: block; }
 .hstack { display: flex; align-items: center; gap: 10px; }
 .between { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); }
+.grid2 > * { min-width: 0; }
+/* iOS gives time inputs a fixed intrinsic width — let them fit their column */
+.input[type="time"] { -webkit-appearance: none; appearance: none; display: block; width: 100%; min-width: 0; }
 .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .grow { flex: 1; min-width: 0; }
 .wrap { flex-wrap: wrap; }

@@ -63,7 +63,7 @@ function RuleCard({ id, rule, onChange }) {
       </div>
       {rule.on && (
         <>
-          <div className="hstack" style={{ gap: 10 }}>
+          <div className="grid2">
             <Field label="From"><input type="time" className="input" value={rule.from} onChange={(e) => onChange({ from: e.target.value })} /></Field>
             <Field label="Until"><input type="time" className="input" value={rule.until} onChange={(e) => onChange({ until: e.target.value })} /></Field>
           </div>
