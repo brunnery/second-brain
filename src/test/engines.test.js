@@ -730,3 +730,34 @@ describe("web push crypto", () => {
     expect(b64u.dec(k)).toHaveLength(65);
   });
 });
+
+/* ---------------- training framework ---------------- */
+import { FRAMEWORK } from "../features/training/data/framework.js";
+import { guideFor, deloadSets, sessionLines, hardSets } from "../features/training/engine/guide.js";
+import { SPLITS } from "../features/training/data/splits.js";
+
+describe("training framework guide", () => {
+  it("covers every day of the 6-day split, each block has sets/reps/RIR or text", () => {
+    for (const key of SPLITS[6].days) expect(FRAMEWORK[key]).toBeTruthy();
+    for (const s of Object.values(FRAMEWORK)) for (const b of s.blocks) {
+      expect(b.title).toBeTruthy();
+      expect(Boolean(b.text) || (b.lines?.length > 0)).toBe(true);
+      for (const l of b.lines || []) { expect(l.sets).toBeGreaterThan(0); expect(l.reps).toBeTruthy(); }
+    }
+  });
+
+  it("picks the plan day, falls back to A, and A/B can be switched", () => {
+    expect(guideFor({ kind: "push", dayKey: "pushB" }).key).toBe("pushB");
+    expect(guideFor({ kind: "pull", dayKey: "pushB" }).key).toBe("pullA");   // picked pull on a push day
+    expect(guideFor({ kind: "legs", dayKey: "legsA", variant: "B" }).key).toBe("legsB");
+    expect(guideFor({ kind: "none", dayKey: "pushA" })).toBe(null);
+  });
+
+  it("deload: fewer sets, RIR 3", () => {
+    expect([1, 2, 3].map(deloadSets)).toEqual([1, 1, 2]);
+    const main = FRAMEWORK.pushA.blocks[1];
+    expect(sessionLines(main, true).map((l) => [l.sets, l.rir])).toEqual([[1, 3], [1, 3]]);
+    expect(hardSets(FRAMEWORK.pushA, true)).toBeLessThan(hardSets(FRAMEWORK.pushA));
+    expect(hardSets(FRAMEWORK.pushA)).toBe(19);
+  });
+});

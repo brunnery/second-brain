@@ -20,6 +20,8 @@ import { routineMinutes } from "../routines/programs.js";
 import { WeightSheet } from "../body/BodyView.jsx";
 import StepPlayer from "../../components/StepPlayer.jsx";
 import WeekSheet from "./WeekSheet.jsx";
+import GuideSheet from "../training/GuideSheet.jsx";
+import { programWeek } from "../cardio/engine/program.js";
 import { editableDays } from "./engine/week.js";
 import { Check as CheckBox, Chips } from "../../components/ui.jsx";
 import { Sparkline } from "../../components/charts.jsx";
@@ -88,6 +90,7 @@ export default function TodayPage() {
     return { ...t, checks: c, kinds: { ...(t.kinds || {}), [d]: k } };
   });
 
+  const pw = programWeek(d, profile.programStart || undefined); // cut-plan week (deload info for the session guide)
   const creatine = !!nutrition.creatine[d];
   const foodLogged = !!nutrition.foodLogged?.[d];
   const cardioToday = cardio.logs.filter((l) => l.date === d);
@@ -141,7 +144,7 @@ export default function TodayPage() {
       {/* box 1 — training: pick what you did + one check */}
       <div className="card hero area-train stack" style={{ gap: 10 }}>
         <div className="hstack">
-          <button className="hstack grow" style={{ background: "none", border: 0, color: "inherit", textAlign: "left", padding: 0, cursor: "pointer" }} onClick={() => setSheet("week")} aria-label="Open this week">
+          <button className="hstack grow" style={{ background: "none", border: 0, color: "inherit", textAlign: "left", padding: 0, cursor: "pointer" }} onClick={() => setSheet(noTraining || !kindInfo ? "week" : "guide")} aria-label={noTraining || !kindInfo ? "Open this week" : "Open today's session"}>
           <span className="icon-tile"><Dumbbell size={18} /></span>
           <div className="grow">
             <div className="eyebrow">Training · {doneWeek}/{planned} this week <ChevronRight size={11} style={{ verticalAlign: -1 }} /></div>
@@ -248,6 +251,7 @@ export default function TodayPage() {
       {sheet === "weekplan" && <WeekPlanSheet iso={d} onClose={() => setSheet(null)} />}
       {sheet === "slot" && plannedSlot && <SlotSheet slot={plannedSlot} onClose={() => setSheet(null)} />}
       {sheet === "planned" && plannedW && <CardioLogSheet initial={{ date: d, type: plannedW.type, intent: plannedW.intent, minutes: plannedW.minutes, workoutId: plannedW.id, slotKey: plannedSlot.key, ...(plannedW.km ? { distance: plannedW.km } : {}) }} onClose={() => setSheet(null)} />}
+      {sheet === "guide" && <GuideSheet kind={kind} dayKey={kind === planKind ? day?.key : null} deload={!!(profile.cardioMode === "program" && pw?.deload)} week={pw?.week} onClose={() => setSheet(null)} onWeek={() => setSheet("week")} />}
       {sheet === "week" && <WeekSheet onClose={() => setSheet(null)} onPick={(iso) => { setPicked(iso === now ? null : iso); setSheet(null); }} />}
     </div>
   );
