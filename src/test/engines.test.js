@@ -542,12 +542,18 @@ describe("cut plan cardio program", () => {
     expect(programWeek("2027-07-05", start)).toBeNull();
     expect(LONG_RUN_KM).toHaveLength(PROGRAM_WEEKS);
   });
-  it("every program workout exists, long run reaches 20 km", () => {
+  it("every program workout exists, long run reaches 30 km", () => {
     for (let week = 1; week <= PROGRAM_WEEKS; week++) {
       const info = programWeek(addDays(start, (week - 1) * 7), start);
       for (const d of programDays(info)) expect(workoutById(d.workoutId), `${week} ${d.workoutId}`).toBeTruthy();
     }
-    expect(Math.max(...LONG_RUN_KM)).toBe(20);
+    expect(Math.max(...LONG_RUN_KM)).toBe(30);
+    // no long run more than ~10 % above the longest of the previous 4 weeks
+    LONG_RUN_KM.forEach((km, i) => {
+      if (i < 4) return;
+      const ref = Math.max(...LONG_RUN_KM.slice(i - 4, i));
+      expect(km).toBeLessThanOrEqual(Math.ceil(ref * 1.1));
+    });
     expect(workoutById("run-long-12k")).toMatchObject({ type: "run", intent: "z2", km: 12 });
   });
   it("keeps stairs hard, legs days without running and hard runs out of phase 1 and deloads", () => {
@@ -609,5 +615,100 @@ describe("PPL reorder", () => {
     expect(p.days.map((d) => d.key)).toEqual(["pushA", "legsA", "pullA", "pushB", "legsB", "pullB"]);
     expect(p.days.map((d) => d.weekday)).toEqual([0, 1, 2, 3, 4, 5]);
     expect(p.days.find((d) => d.key === "legsB").items).toEqual([{ exerciseId: "legsB" }]);
+  });
+});
+
+/* ---------------- push reminders ---------------- */
+import { readFileSync } from "node:fs";
+import { dueReminders, mergeNotify, zurichNow, isDone, toMin } from "../features/notify/engine/reminders.js";
+import { encryptPayload, vapidAuth, b64u, hkdf, concat } from "../features/notify/engine/webpush.js";
+
+describe("push reminders", () => {
+  const day = "2027-01-04"; // Monday
+  const data = (extra = {}) => ({ nutrition: { creatine: {} }, body: { weights: [] }, routines: { schedule: ["core", null, null, null, null, null, null], done: {} }, ...extra });
+
+  it("defaults: only creatine on, merged over stored settings", () => {
+    const m = mergeNotify({ rules: { weigh: { on: true } } });
+    expect(m.rules.creatine.on).toBe(true);
+    expect(m.rules.weigh).toMatchObject({ on: true, from: "08:30", every: 60 });
+    expect(m.rules.routine.on).toBe(false);
+    expect(toMin("09:05")).toBe(545);
+  });
+
+  it("fires inside the window while creatine is not ticked, not before/after", () => {
+    expect(dueReminders({ data: data(), now: { date: day, min: toMin("08:59") } })).toEqual([]);
+    const due = dueReminders({ data: data(), now: { date: day, min: toMin("09:00") } });
+    expect(due).toHaveLength(1);
+    expect(due[0]).toMatchObject({ rule: "creatine", count: 1, title: "Creatine not taken yet" });
+    expect(dueReminders({ data: data(), now: { date: day, min: toMin("21:31") } })).toEqual([]);
+  });
+
+  it("repeats every N minutes until ticked off", () => {
+    const log = { creatine: { date: day, last: toMin("09:00"), count: 1 } };
+    expect(dueReminders({ data: data(), now: { date: day, min: toMin("09:30") }, log })).toEqual([]);
+    const again = dueReminders({ data: data(), now: { date: day, min: toMin("09:58") }, log }); // 2-min tolerance
+    expect(again[0]).toMatchObject({ count: 2, title: "Still no creatine today" });
+    const ticked = data({ nutrition: { creatine: { [day]: true } } });
+    expect(dueReminders({ data: ticked, now: { date: day, min: toMin("10:00") }, log })).toEqual([]);
+    // yesterday's log does not block today
+    expect(dueReminders({ data: data(), now: { date: day, min: toMin("09:05") }, log: { creatine: { date: "2027-01-03", last: 600, count: 5 } } })[0].count).toBe(1);
+  });
+
+  it("weigh-in and evening routine know when they are done", () => {
+    expect(isDone("weigh", data({ body: { weights: [{ date: day, kg: 88 }] } }), day)).toBe(true);
+    expect(isDone("weigh", data(), day)).toBe(false);
+    expect(isDone("routine", data(), day)).toBe(false);            // Monday: core planned, not done
+    expect(isDone("routine", data(), "2027-01-05")).toBe(true);    // Tuesday: nothing planned
+    expect(isDone("routine", data({ routines: { schedule: ["core"], done: { [day]: "core" } } }), day)).toBe(true);
+    const all = { notify: { rules: { creatine: { on: false }, weigh: { on: true, from: "08:00", until: "11:00", every: 60 }, routine: { on: true, from: "21:30", until: "22:30", every: 30 } } } };
+    expect(dueReminders({ data: data(all), now: { date: day, min: toMin("21:30") } }).map((r) => r.rule)).toEqual(["routine"]);
+  });
+
+  it("uses Zurich local time (winter UTC+1, summer UTC+2)", () => {
+    expect(zurichNow(new Date("2027-01-04T08:00:00Z"))).toEqual({ date: "2027-01-04", min: 9 * 60 });
+    expect(zurichNow(new Date("2027-07-01T22:30:00Z"))).toEqual({ date: "2027-07-02", min: 30 });
+  });
+
+  it("edge function copies are identical to the app engines", () => {
+    for (const f of ["reminders.js", "webpush.js"]) {
+      const a = readFileSync(new URL(`../features/notify/engine/${f}`, import.meta.url), "utf8");
+      const b = readFileSync(new URL(`../../supabase/functions/push/${f}`, import.meta.url), "utf8");
+      expect(b).toBe(a);
+    }
+  });
+});
+
+describe("web push crypto", () => {
+  const subtle = globalThis.crypto.subtle;
+  it("encrypts so the browser side can decrypt (RFC 8291 aes128gcm)", async () => {
+    const ua = await subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]);
+    const uaPub = new Uint8Array(await subtle.exportKey("raw", ua.publicKey));
+    const auth = globalThis.crypto.getRandomValues(new Uint8Array(16));
+    const msg = JSON.stringify({ title: "Creatine not taken yet", body: "5 g ✓" });
+    const out = await encryptPayload({ p256dh: b64u.enc(uaPub), auth: b64u.enc(auth) }, msg);
+    // receiver: parse header, derive keys, decrypt
+    const salt = out.slice(0, 16), idlen = out[20], asPub = out.slice(21, 21 + idlen), cipher = out.slice(21 + idlen);
+    expect(new DataView(out.buffer).getUint32(16)).toBe(4096);
+    const asKey = await subtle.importKey("raw", asPub, { name: "ECDH", namedCurve: "P-256" }, false, []);
+    const shared = new Uint8Array(await subtle.deriveBits({ name: "ECDH", public: asKey }, ua.privateKey, 256));
+    const te = new TextEncoder();
+    const ikm = await hkdf(auth, shared, concat(te.encode("WebPush: info\0"), uaPub, asPub), 32);
+    const cek = await hkdf(salt, ikm, te.encode("Content-Encoding: aes128gcm\0"), 16);
+    const nonce = await hkdf(salt, ikm, te.encode("Content-Encoding: nonce\0"), 12);
+    const key = await subtle.importKey("raw", cek, "AES-GCM", false, ["decrypt"]);
+    const plain = new Uint8Array(await subtle.decrypt({ name: "AES-GCM", iv: nonce }, key, cipher));
+    expect(plain[plain.length - 1]).toBe(2);
+    expect(new TextDecoder().decode(plain.slice(0, -1))).toBe(msg);
+  });
+
+  it("signs a valid VAPID JWT for the push service origin", async () => {
+    const kp = await subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+    const jwk = await subtle.exportKey("jwk", kp.privateKey);
+    const h = await vapidAuth("https://web.push.apple.com/QWxl", jwk, "mailto:me@example.com", 1_800_000_000);
+    const [, jwt, k] = /^vapid t=([^,]+), k=(.+)$/.exec(h);
+    const [head, claims, sig] = jwt.split(".");
+    expect(JSON.parse(new TextDecoder().decode(b64u.dec(claims)))).toEqual({ aud: "https://web.push.apple.com", exp: 1_800_000_000 + 43200, sub: "mailto:me@example.com" });
+    expect(await subtle.verify({ name: "ECDSA", hash: "SHA-256" }, kp.publicKey, b64u.dec(sig), new TextEncoder().encode(`${head}.${claims}`))).toBe(true);
+    expect(b64u.dec(k)).toHaveLength(65);
   });
 });

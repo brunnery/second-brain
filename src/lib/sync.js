@@ -142,3 +142,6 @@ export function startSync() {
 }
 
 export const currentEmail = () => session()?.email || null;
+export const currentUserId = () => session()?.user_id || null;
+/** Fresh access token for other Supabase calls (push subscriptions, edge functions). */
+export const authToken = () => validToken();

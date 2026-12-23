@@ -168,7 +168,9 @@ const longRun = (id) => {
   const km = Number(m[1]);
   const prog = !!m[2];
   const minutes = Math.round(km * 6.8);
-  const fuel = km >= 12 ? "Over ~75 min: bring water and a gel or something sweet." : "";
+  const fuel = km >= 24
+    ? "Fuel: 30–60 g carbs per hour from the first hour (gels, sports drink), plus water. Eat normally today: no deficit on this day."
+    : km >= 12 ? "Over ~75 min: bring water and a gel or something sweet." : "";
   return {
     id, type: "run", intent: "z2", name: `Run · ${km} km · ${prog ? "Zone 2 + fast finish" : "Zone 2"}`, minutes, km,
     how: lines(

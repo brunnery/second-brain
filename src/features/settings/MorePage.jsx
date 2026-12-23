@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Target, Scale, Cloud, Download, Upload, CalendarDays, Trash2, ChevronRight, Info, Copy, Clock, UtensilsCrossed } from "lucide-react";
+import { Target, Scale, Cloud, Download, Upload, CalendarDays, Trash2, ChevronRight, Info, Copy, Clock, UtensilsCrossed, Bell } from "lucide-react";
 import { PageHead, Field, toast } from "../../components/ui.jsx";
 import { go } from "../../app/router.js";
 import { useProfile } from "../profile/store.js";
@@ -9,6 +9,7 @@ import GoalsSheet from "../profile/GoalsSheet.jsx";
 import BodyView from "../body/BodyView.jsx";
 import Portions from "../today/Portions.jsx";
 import SyncPanel from "./SyncPanel.jsx";
+import NotifyView from "../notify/NotifyView.jsx";
 import { exportBackup, importBackup, downloadFile } from "../../lib/backup.js";
 import { resetAll, getState } from "../../lib/storage.js";
 import { buildIcs } from "../../lib/ics.js";
@@ -55,6 +56,7 @@ export default function MorePage({ route }) {
   if (sub === "body") return <><PageHead eyebrow="More" title="Body" /><BodyView /></>;
   if (sub === "portions") return <><PageHead eyebrow="More" title="Portions per box" /><Portions phase={profile.goal === "cut" ? "cut" : "bulk"} /></>;
   if (sub === "sync") return <><PageHead eyebrow="More" title="Sync" /><SyncPanel /></>;
+  if (sub === "notify") return <><PageHead eyebrow="More" title="Notifications" /><NotifyView /></>;
   if (sub === "calendar") return <><PageHead eyebrow="More" title="Calendar" /><CalendarSection /></>;
 
   return (
@@ -65,6 +67,7 @@ export default function MorePage({ route }) {
         <Row icon={UtensilsCrossed} title="Portions" sub="Chicken · mince · rice · pasta per box" onClick={() => go("more/portions")} />
         <Row icon={Scale} title="Body weight" sub="Weigh-ins, 7-day average, trend" onClick={() => go("more/body")} />
         <Row icon={Cloud} title="Cloud sync" sub="iPhone · iPad · laptop" onClick={() => go("more/sync")} />
+        <Row icon={Bell} title="Notifications" sub="Creatine · weigh-in · evening routine" onClick={() => go("more/notify")} />
         <Row icon={CalendarDays} title="Calendar" sub="Export or subscribe" onClick={() => go("more/calendar")} />
         <Row icon={Clock} title="Evening routines" sub="Schedule & programs" onClick={() => go("routines")} />
       </div>

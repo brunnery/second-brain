@@ -10,3 +10,7 @@ export const SUPABASE_ANON_KEY =
 export const APP_NAME = "Second Brain";
 export const SCHEMA_VERSION = 2;
 export const CURRENCY = "CHF";
+
+/* Web Push: public VAPID key (the private half lives only in Supabase). */
+export const VAPID_PUBLIC_KEY = "BJ1rTL6u2-62TwLePkFrxlrYZrMbNnR0hZi_CY-qH1oQrrJFxD0yBQHzHAEZJu99HTbBTm-n1pyBDTklu1Fc3Tg";
+export const PUSH_FUNCTION_URL = `${SUPABASE_URL}/functions/v1/push`;

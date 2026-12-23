@@ -4,7 +4,7 @@
    walk for easy non-running work. 26 weeks from the start Monday:
      Phase 1 (wk 1–4)   base: all easy, strides from wk 2, stairs light
      Phase 2 (wk 5–12)  + run intervals Thu, stair intervals Tue
-     Phase 3 (wk 13–26) VO2 / threshold alternating, long run to 20 km
+     Phase 3 (wk 13–26) VO2 / threshold alternating, long run to 30 km
    Every 4th week is a deload (less volume, no hard run).
    Weekday 0 = Mon. when: "am" (before the gym) · "post" (after lifting) · "long" (Sunday)
    ================================================================ */
@@ -14,12 +14,14 @@ export const PROGRAM_WEEKS = 26;
 export const DEFAULT_PROGRAM_START = "2027-01-04";
 
 /* Sunday long run, km per week (index 0 = week 1) */
-export const LONG_RUN_KM = [8, 9, 10, 8, 11, 12, 13, 10, 14, 15, 16, 12, 16, 17, 18, 14, 18, 19, 20, 15, 20, 18, 20, 16, 20, 20];
+/* Each step ≤ ~10 % above the longest run of the previous 30 days (Frandsen 2025, BJSM);
+   deload weeks drop back without resetting that reference. Peak: 3 × 30 km (wk 21, 23, 25). */
+export const LONG_RUN_KM = [10, 11, 12, 10, 13, 14, 15, 12, 16, 17, 18, 14, 19, 20, 22, 17, 24, 26, 28, 21, 30, 24, 30, 22, 30, 22];
 
 export const PROGRAM_PHASES = {
   1: { name: "Base", weeks: "1–4", blurb: "Everything easy. Heart rate down to where it was in summer, joints used to running again." },
   2: { name: "Intensity", weeks: "5–12", blurb: "Run intervals on Thursday, stair intervals on Tuesday. 2 hard sessions a week, rest easy." },
-  3: { name: "Towards 20 km", weeks: "13–26", blurb: "VO₂ max and threshold alternate, long run up to 20 km, sometimes with a fast finish." },
+  3: { name: "Towards 30 km", weeks: "13–26", blurb: "VO₂ max and threshold alternate, long run up to 30 km (three times), sometimes with a fast finish." },
 };
 
 /** Week of the program (1–26) for any date, or null outside it. */
@@ -46,7 +48,7 @@ export function programDays({ week, phase, deload }) {
   else thu = week % 2 ? "p-run-5x4" : "p-run-3x8";
 
   const km = LONG_RUN_KM[week - 1];
-  const prog = phase === 3 && !deload && week % 3 === 2;
+  const prog = phase === 3 && !deload && week % 3 === 2 && km < 28;
 
   return [
     { weekday: 0, workoutId: `p-run-easy-${easyMin}`, when: "am" },
