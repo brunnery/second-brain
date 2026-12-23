@@ -159,15 +159,15 @@ export default function TodayPage() {
         <Chips value={kind} onChange={pickKind} options={[...Object.entries(TRAINING_KINDS).map(([k, t]) => [k, t.name]), ["none", "None"]]} />
       </div>
 
-      {/* box 2 — separate extra cardio session: pick + one check */}
+      {/* box 2 — cardio: the planned session (cut plan) or anything logged + one check */}
       <div className="card hero area-cardio stack" style={{ gap: 10 }}>
         <div className="hstack">
           <button className="hstack grow" style={{ background: "none", border: 0, color: "inherit", textAlign: "left", padding: 0, cursor: "pointer" }} onClick={() => setSheet("week")} aria-label="Open this week">
           <span className="icon-tile"><Flame size={18} /></span>
           <div className="grow">
-            <div className="eyebrow">Extra cardio <ChevronRight size={11} style={{ verticalAlign: -1 }} /></div>
-            <div className="h2">{noCardio ? "No cardio" : cardioToday.length ? `${cardioToday.length} session${cardioToday.length > 1 ? "s" : ""} done` : "Separate session"}</div>
-            <div className="small muted">{noCardio ? `Skipped ${isToday ? "today" : "that day"} — ticked off.` : cardioToday.length ? `${cardioToday.reduce((m, l) => m + (l.minutes || 0), 0)} min` : "Select a training, or None"}</div>
+            <div className="eyebrow">Cardio <ChevronRight size={11} style={{ verticalAlign: -1 }} /></div>
+            <div className="h2">{noCardio ? "No cardio" : cardioToday.length ? `${cardioToday.length} session${cardioToday.length > 1 ? "s" : ""} done` : plannedW ? "Planned today" : "No session planned"}</div>
+            <div className="small muted">{noCardio ? `Skipped ${isToday ? "today" : "that day"} — ticked off.` : cardioToday.length ? `${cardioToday.reduce((m, l) => m + (l.minutes || 0), 0)} min` : plannedW ? "See below — log it or None" : "Log one if you did, or None"}</div>
           </div>
           </button>
           <button className="todo-check" onClick={toggleCardio} data-on={cardioDone ? "1" : undefined} aria-pressed={cardioDone} aria-label={cardioDone ? "Cardio done" : "Mark cardio done"}>

@@ -9,7 +9,7 @@
 // same order as the boxes on Today
 export const NOTIFY_RULES = {
   training: { label: "Training", hint: "Until training is ticked (or set to None)." },
-  cardio: { label: "Extra cardio", hint: "Until a session is logged (or set to None)." },
+  cardio: { label: "Cardio", hint: "Until a session is logged (or set to None)." },
   routine: { label: "Evening routine", hint: "On days with a planned routine, until it is done." },
   creatine: { label: "Creatine", hint: "Until it is ticked off today." },
   food: { label: "Food logged", hint: "Until food is ticked off today." },
@@ -84,7 +84,7 @@ function message(rule, count) {
     body: "Trained? Tick it off. Rest day after all? Set it to None.",
   };
   if (rule === "cardio") return {
-    title: again ? "Extra cardio still open" : "Extra cardio",
+    title: again ? "Cardio still open" : "Cardio not logged yet",
     body: "Log today's session — or tap None if there was none.",
   };
   if (rule === "food") return {

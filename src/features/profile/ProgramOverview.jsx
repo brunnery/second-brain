@@ -58,7 +58,7 @@ export default function ProgramOverview({ p, set }) {
           );
         })}
       </div>
-      <div className="xs faint">Times come from Setup → Calendar times. Move, swap or skip single sessions on the Today page (Extra cardio → Week plan).</div>
+      <div className="xs faint">Times come from Setup → Calendar times. Move, swap or skip single sessions on the Today page (Cardio → Week plan).</div>
     </div>
   );
 }
