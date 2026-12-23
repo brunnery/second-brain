@@ -27,3 +27,19 @@ export function sessionLines(block, deload) {
 export function hardSets(session, deload = false) {
   return session.blocks.reduce((n, b) => n + sessionLines(b, deload).reduce((m, l) => m + l.sets, 0), 0);
 }
+
+/* ---------- ticking blocks in the guide (per day) ---------- */
+/** Blocks that count for "all done" (warm-up is optional). */
+export const countedBlocks = (session) => session.blocks.map((b, i) => i).filter((i) => !!session.blocks[i].lines);
+
+export function guideProgress(session, entry) {
+  const idx = countedBlocks(session);
+  const done = entry?.key === session.key ? idx.filter((i) => entry.blocks?.[i]?.done).length : 0;
+  return { done, total: idx.length, all: idx.length > 0 && done === idx.length };
+}
+
+/** Update one block of a day's entry. Switching A/B starts a fresh entry. */
+export function patchBlock(entry, key, i, patch) {
+  const base = entry?.key === key ? entry : { key, blocks: {} };
+  return { ...base, blocks: { ...base.blocks, [i]: { ...(base.blocks?.[i] || {}), ...patch } } };
+}

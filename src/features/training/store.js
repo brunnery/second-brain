@@ -10,6 +10,7 @@ registerStore(TRAINING_KEY, () => ({
   customExercises: [],
   checks: {},            // { "YYYY-MM-DD": dayId | true } — simple "trained today" ticks
   kinds: {},             // { "YYYY-MM-DD": "push" | "pull" | "legs" | "base" } — what you actually trained
+  guide: {},             // { "YYYY-MM-DD": { key: "pushB", blocks: { [i]: { done, ex, note } } } } — session guide ticks
 }));
 export const useTraining = () => useStore(TRAINING_KEY);
 export const getTraining = () => getState(TRAINING_KEY);

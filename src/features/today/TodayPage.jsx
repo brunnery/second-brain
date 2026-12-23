@@ -251,7 +251,7 @@ export default function TodayPage() {
       {sheet === "weekplan" && <WeekPlanSheet iso={d} onClose={() => setSheet(null)} />}
       {sheet === "slot" && plannedSlot && <SlotSheet slot={plannedSlot} onClose={() => setSheet(null)} />}
       {sheet === "planned" && plannedW && <CardioLogSheet initial={{ date: d, type: plannedW.type, intent: plannedW.intent, minutes: plannedW.minutes, workoutId: plannedW.id, slotKey: plannedSlot.key, ...(plannedW.km ? { distance: plannedW.km } : {}) }} onClose={() => setSheet(null)} />}
-      {sheet === "guide" && <GuideSheet kind={kind} dayKey={kind === planKind ? day?.key : null} deload={!!(profile.cardioMode === "program" && pw?.deload)} week={pw?.week} onClose={() => setSheet(null)} onWeek={() => setSheet("week")} />}
+      {sheet === "guide" && <GuideSheet date={d} kind={kind} dayKey={kind === planKind ? day?.key : null} deload={!!(profile.cardioMode === "program" && pw?.deload)} week={pw?.week} onClose={() => setSheet(null)} onWeek={() => setSheet("week")} />}
       {sheet === "week" && <WeekSheet onClose={() => setSheet(null)} onPick={(iso) => { setPicked(iso === now ? null : iso); setSheet(null); }} />}
     </div>
   );

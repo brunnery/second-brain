@@ -761,3 +761,21 @@ describe("training framework guide", () => {
     expect(hardSets(FRAMEWORK.pushA)).toBe(19);
   });
 });
+
+import { guideProgress, patchBlock, countedBlocks } from "../features/training/engine/guide.js";
+describe("guide ticks", () => {
+  const s = guideFor({ kind: "legs", dayKey: "legsA" });
+  it("counts blocks without the warm-up and ticks per day", () => {
+    expect(countedBlocks(s)).toEqual([1, 2, 3, 4]);
+    let e = patchBlock(undefined, s.key, 1, { done: true, ex: "Hack squat (rack busy)" });
+    expect(guideProgress(s, e)).toEqual({ done: 1, total: 4, all: false });
+    for (const i of [2, 3, 4]) e = patchBlock(e, s.key, i, { done: true });
+    expect(guideProgress(s, e).all).toBe(true);
+    expect(e.blocks[1].ex).toBe("Hack squat (rack busy)");
+  });
+  it("switching variant starts fresh", () => {
+    const e = patchBlock({ key: "legsA", blocks: { 1: { done: true } } }, "legsB", 2, { done: true });
+    expect(e).toEqual({ key: "legsB", blocks: { 2: { done: true } } });
+    expect(guideProgress(s, e).done).toBe(0);
+  });
+});
