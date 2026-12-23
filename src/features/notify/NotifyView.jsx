@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { Bell, BellOff, Send, Smartphone } from "lucide-react";
 import { Field, Toggle, Chips, Note, toast } from "../../components/ui.jsx";
 import { useNotify } from "./store.js";
-import { NOTIFY_RULES, REPEAT_OPTIONS, mergeNotify } from "./engine/reminders.js";
+import { NOTIFY_RULES, REPEAT_OPTIONS, WEEKDAYS, mergeNotify } from "./engine/reminders.js";
 import { pushSupport, currentSubscription, enablePush, disablePush, sendTestPush } from "./client.js";
 import { currentUserId } from "../../lib/sync.js";
 import { go } from "../../app/router.js";
@@ -67,6 +67,9 @@ function RuleCard({ id, rule, onChange }) {
             <Field label="From"><input type="time" className="input" value={rule.from} onChange={(e) => onChange({ from: e.target.value })} /></Field>
             <Field label="Until"><input type="time" className="input" value={rule.until} onChange={(e) => onChange({ until: e.target.value })} /></Field>
           </div>
+          <Field label="Days">
+            <Chips multi value={rule.days || [0, 1, 2, 3, 4, 5, 6]} onChange={(days) => onChange({ days: [...days].sort() })} options={WEEKDAYS.map((w, i) => [i, w])} />
+          </Field>
           <Field label="Repeat every">
             <Chips value={rule.every} onChange={(every) => onChange({ every })} options={REPEAT_OPTIONS.map((m) => [m, m < 60 ? `${m} min` : `${m / 60} h`])} />
           </Field>

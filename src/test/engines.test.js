@@ -625,13 +625,15 @@ import { encryptPayload, vapidAuth, b64u, hkdf, concat } from "../features/notif
 
 describe("push reminders", () => {
   const day = "2027-01-04"; // Monday
-  const data = (extra = {}) => ({ nutrition: { creatine: {} }, body: { weights: [] }, routines: { schedule: ["core", null, null, null, null, null, null], done: {} }, ...extra });
+  const only = (id) => ({ notify: { rules: Object.fromEntries(["training", "cardio", "routine", "creatine", "food", "weigh"].map((r) => [r, { on: r === id }])) } });
+  const data = (extra = {}) => ({ ...only("creatine"), nutrition: { creatine: {} }, body: { weights: [] }, routines: { schedule: ["core", null, null, null, null, null, null], done: {} }, ...extra });
 
-  it("defaults: only creatine on, merged over stored settings", () => {
-    const m = mergeNotify({ rules: { weigh: { on: true } } });
+  it("defaults: every Today box has a reminder, merged over stored settings", () => {
+    const m = mergeNotify({ rules: { weigh: { on: false } } });
+    expect(Object.keys(m.rules)).toEqual(["training", "cardio", "routine", "creatine", "food", "weigh"]);
     expect(m.rules.creatine.on).toBe(true);
-    expect(m.rules.weigh).toMatchObject({ on: true, from: "08:30", every: 60 });
-    expect(m.rules.routine.on).toBe(false);
+    expect(m.rules.weigh).toMatchObject({ on: false, from: "08:30", every: 60 });
+    expect(m.rules.training.days).toEqual([0, 1, 2, 3, 4, 5]);
     expect(toMin("09:05")).toBe(545);
   });
 
@@ -660,8 +662,24 @@ describe("push reminders", () => {
     expect(isDone("routine", data(), day)).toBe(false);            // Monday: core planned, not done
     expect(isDone("routine", data(), "2027-01-05")).toBe(true);    // Tuesday: nothing planned
     expect(isDone("routine", data({ routines: { schedule: ["core"], done: { [day]: "core" } } }), day)).toBe(true);
-    const all = { notify: { rules: { creatine: { on: false }, weigh: { on: true, from: "08:00", until: "11:00", every: 60 }, routine: { on: true, from: "21:30", until: "22:30", every: 30 } } } };
+    const all = { notify: { rules: { creatine: { on: false }, food: { on: false }, weigh: { on: true, from: "08:00", until: "11:00", every: 60 }, routine: { on: true, from: "21:30", until: "22:30", every: 30 } } } };
     expect(dueReminders({ data: data(all), now: { date: day, min: toMin("21:30") } }).map((r) => r.rule)).toEqual(["routine"]);
+  });
+
+  it("training, cardio and food: done when ticked or set to None; training skips Sundays", () => {
+    const sun = "2027-01-10";
+    expect(isDone("training", { training: { checks: { [day]: "pushA" } } }, day)).toBe(true);
+    expect(isDone("training", { training: { kinds: { [day]: "none" } } }, day)).toBe(true);
+    expect(isDone("training", { training: { sessions: [{ date: day, finishedAt: 1 }] } }, day)).toBe(true);
+    expect(isDone("training", { training: {} }, day)).toBe(false);
+    expect(isDone("cardio", { cardio: { picks: { [day]: "none" } } }, day)).toBe(true);
+    expect(isDone("cardio", { cardio: { logs: [{ date: day }] } }, day)).toBe(true);
+    expect(isDone("cardio", { cardio: { logs: [], picks: {} } }, day)).toBe(false);
+    expect(isDone("food", { nutrition: { foodLogged: { [day]: true } } }, day)).toBe(true);
+    expect(isDone("food", { nutrition: {} }, day)).toBe(false);
+    const t = { ...only("training"), training: {} };
+    expect(dueReminders({ data: t, now: { date: day, min: toMin("08:15") } }).map((r) => r.rule)).toEqual(["training"]);
+    expect(dueReminders({ data: t, now: { date: sun, min: toMin("08:15") } })).toEqual([]);
   });
 
   it("uses Zurich local time (winter UTC+1, summer UTC+2)", () => {

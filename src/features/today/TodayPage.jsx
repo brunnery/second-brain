@@ -2,7 +2,7 @@
    creatine, body weight and optional manual cardio. Portions live under More.
    Dec 2026: the day strip on top lets you go back to earlier days of this week and fix or add things. */
 import { useState } from "react";
-import { Play, Check, Moon, Pill, Scale, Dumbbell, Flame, ChevronRight, Trash2 } from "lucide-react";
+import { Play, Check, Moon, Pill, Scale, Dumbbell, Flame, ChevronRight, Trash2, Utensils } from "lucide-react";
 import { useTraining } from "../training/store.js";
 import { useNutrition } from "../nutrition/store.js";
 import { useCardio } from "../cardio/store.js";
@@ -89,6 +89,7 @@ export default function TodayPage() {
   });
 
   const creatine = !!nutrition.creatine[d];
+  const foodLogged = !!nutrition.foodLogged?.[d];
   const cardioToday = cardio.logs.filter((l) => l.date === d);
   const noCardio = (cardio.picks || {})[d] === "none";
   const cardioDone = cardioToday.length > 0 || noCardio;
@@ -217,6 +218,12 @@ export default function TodayPage() {
       <div className="card tight between area-money">
         <span className="hstack small" style={{ gap: 8 }}><Pill size={16} color="var(--money)" /> Creatine 5 g <span className="xs muted">· {streakOf(nutrition.creatine)} day streak</span></span>
         <CheckBox on={creatine} label="Creatine taken" onClick={() => setNutrition((x) => ({ ...x, creatine: { ...x.creatine, [d]: !creatine } }))} />
+      </div>
+
+      {/* food logged — simple tick for now, details can come later */}
+      <div className="card tight between" style={{ "--accent": "var(--good)" }}>
+        <span className="hstack small" style={{ gap: 8 }}><Utensils size={16} color="var(--good)" /> Food logged <span className="xs muted">· {streakOf(nutrition.foodLogged || {})} day streak</span></span>
+        <CheckBox on={foodLogged} label="Food logged" onClick={() => setNutrition((x) => ({ ...x, foodLogged: { ...(x.foodLogged || {}), [d]: !foodLogged } }))} />
       </div>
 
       {/* weight */}
