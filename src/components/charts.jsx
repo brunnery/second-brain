@@ -1,6 +1,6 @@
 /* Hand-rolled SVG charts: thin marks, recessive grid, tap/hover tooltips.
    All charts are responsive (viewBox) and single-axis. */
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const W = 340;
 const PAD = { l: 34, r: 8, t: 10, b: 22 };
@@ -98,7 +98,7 @@ export function LineChart({ series, labels, height = 160, format = (v) => fmtTic
  * BarChart (optionally stacked)
  * stacks: [{ name, color }] ; data: [{ label, values: number[] }]
  */
-export function BarChart({ data, stacks, height = 160, format = (v) => fmtTick(v), target }) {
+export function BarChart({ data, stacks, height = 160, format = (v) => fmtTick(v), target, width: W = 340 }) {
   const [hover, setHover] = useState(null);
   const totals = data.map((d) => d.values.reduce((a, b) => a + (b || 0), 0));
   const max = Math.max(...totals, target || 0, 1);
@@ -108,7 +108,7 @@ export function BarChart({ data, stacks, height = 160, format = (v) => fmtTick(v
   const slot = (W - PAD.l - PAD.r) / n;
   const bw = Math.max(4, Math.min(28, slot * 0.62));
   const y = (v) => height - PAD.b - (v / hi) * (height - PAD.t - PAD.b);
-  const labelEvery = Math.ceil(n / 8);
+  const labelEvery = Math.ceil(n / (W / 42));
   return (
     <div>
       <svg viewBox={`0 0 ${W} ${height}`} width="100%" role="img" aria-label="bar chart" onPointerLeave={() => setHover(null)}>
@@ -144,7 +144,7 @@ export function BarChart({ data, stacks, height = 160, format = (v) => fmtTick(v
           );
         })}
         {hover != null && (
-          <Tooltip x={PAD.l + slot * hover + slot / 2} h={height} y={y(totals[hover])}
+          <Tooltip W={W} x={PAD.l + slot * hover + slot / 2} h={height} y={y(totals[hover])}
             lines={[data[hover].label, stacks.length > 1
               ? stacks.map((s, si) => data[hover].values[si] ? `${s.name} ${format(data[hover].values[si])}` : null).filter(Boolean).slice(0, 2).join(" · ") || "–"
               : format(totals[hover])]} />
@@ -205,4 +205,16 @@ export function Sparkline({ values, color = "var(--accent)", width = 80, height 
       <polyline points={pts.join(" ")} fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
+}
+
+/** Measures its own width and hands it to the chart, so full-width charts keep normal text size. */
+export function FitWidth({ children }) {
+  const ref = useRef(null);
+  const [w, setW] = useState(0);
+  useEffect(() => {
+    const o = new ResizeObserver(([x]) => setW(Math.round(x.contentRect.width)));
+    o.observe(ref.current);
+    return () => o.disconnect();
+  }, []);
+  return <div ref={ref}>{w > 0 && children(w)}</div>;
 }

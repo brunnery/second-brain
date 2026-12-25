@@ -1,11 +1,9 @@
-/* Laptop start page (≥ 1024 px): the whole week as detailed day cards, below it weight trend,
-   the last 4 weeks, long-run plan and portions. The phone shows TodayPage instead. */
+/* Laptop start page (≥ 1024 px): the whole week as detailed day cards, below it the weight
+   trend and the long-run plan, both full width. The phone shows TodayPage instead. */
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useTraining } from "../training/store.js";
 import { useCardio } from "../cardio/store.js";
-import { useRoutines } from "../routines/store.js";
-import { useNutrition } from "../nutrition/store.js";
 import { useBody } from "../body/store.js";
 import { useProfile } from "../profile/store.js";
 import { LONG_RUN_KM, PROGRAM_PHASES, PROGRAM_WEEKS, DEFAULT_PROGRAM_START, programWeek } from "../cardio/engine/program.js";
@@ -15,10 +13,8 @@ import { editableDays } from "./engine/week.js";
 import DayCard from "./DayCard.jsx";
 import { PageHead } from "../../components/ui.jsx";
 import { SyncBadge } from "../settings/SyncPanel.jsx";
-import Portions from "./Portions.jsx";
-import { habitHistory } from "./engine/hub.js";
-import { LineChart, BarChart } from "../../components/charts.jsx";
-import { today, addDays, daysBetween, weekStart, weekDays, fromISO, fmtShort, fmtDay } from "../../lib/dates.js";
+import { LineChart, BarChart, FitWidth } from "../../components/charts.jsx";
+import { today, addDays, daysBetween, weekStart, weekDays, fromISO, fmtShort } from "../../lib/dates.js";
 import { num } from "../../lib/format.js";
 import { go } from "../../app/router.js";
 
@@ -80,34 +76,9 @@ function WeightCard() {
         <span className="small muted">{last ? <><b className="hub-num">{num(last.avg, 1)} kg</b> 7-day avg{rate != null ? ` · ${rate > 0 ? "+" : ""}${num(rate, 2)} %/week` : ""}</> : ""}</span>
       </div>
       {avg.length > 1 ? (
-        <LineChart height={150} labels={avg.map((w) => fmtShort(w.date))} format={(v) => `${num(v, 1)} kg`}
-          series={[{ name: "Weigh-in", color: "var(--faint)", values: avg.map((w) => w.kg) }, { name: "7-day average", color: "var(--food)", values: avg.map((w) => +w.avg.toFixed(2)), dots: false }]} />
+        <FitWidth>{(w) => <LineChart width={w} height={240} labels={avg.map((w) => fmtShort(w.date))} format={(v) => `${num(v, 1)} kg`}
+          series={[{ name: "Weigh-in", color: "var(--faint)", values: avg.map((x) => x.kg) }, { name: "7-day average", color: "var(--food)", values: avg.map((x) => +x.avg.toFixed(2)), dots: false }]} />}</FitWidth>
       ) : <div className="empty">Log a few weigh-ins to see the trend.</div>}
-    </section>
-  );
-}
-
-const STATE = { done: "done", miss: "missed", open: "still open", off: "nothing due" };
-
-function HabitsCard() {
-  const [training] = useTraining();
-  const [cardio] = useCardio();
-  const [routines] = useRoutines();
-  const [nutrition] = useNutrition();
-  const rows = habitHistory({ iso: today(), training, cardio, routines, nutrition });
-  return (
-    <section className="card">
-      <div className="card-head"><h2 className="h2">Last 4 weeks</h2><span className="small muted">{fmtShort(rows[0].cells[0].date)} – today</span></div>
-      <div className="stack" style={{ gap: 14 }}>
-        {rows.map((r) => (
-          <div key={r.key} style={{ "--c": r.color }}>
-            <div className="between small"><b>{r.name}</b><span className="muted">{r.key === "cardio" ? `${r.done} days` : r.due ? `${r.done} of ${r.due}` : "Not started"}</span></div>
-            <div className="habit-cells">
-              {r.cells.map((c) => <span key={c.date} data-s={c.state} title={`${fmtDay(c.date)}: ${STATE[c.state]}`} />)}
-            </div>
-          </div>
-        ))}
-      </div>
     </section>
   );
 }
@@ -128,19 +99,10 @@ function PlanCard() {
         <CardLink to="plan/cardio">Cut plan</CardLink>
         <span className="small muted"><b className="hub-num">{pw ? `Week ${pw.week} of ${PROGRAM_WEEKS}` : `${wait} day${wait === 1 ? "" : "s"}`}</b>{pw ? "" : " until it starts"}</span>
       </div>
-      <BarChart height={132} format={(v) => `${v} km`}
+      <FitWidth>{(w) => <BarChart width={w} height={220} format={(v) => `${v} km`}
         stacks={[{ name: "Sunday long run, km", color: "color-mix(in srgb, var(--cardio) 45%, var(--surface))" }, { name: pw ? "This week" : "First week", color: "var(--cardio)" }]}
-        data={LONG_RUN_KM.map((km, i) => ({ label: `W${i + 1}`, values: i + 1 === next ? [0, km] : [km, 0] }))} />
+        data={LONG_RUN_KM.map((km, i) => ({ label: `W${i + 1}`, values: i + 1 === next ? [0, km] : [km, 0] }))} />}</FitWidth>
       <div className="small muted" style={{ marginTop: 10 }}><b style={{ color: "var(--text)" }}>{phase.name}, weeks {phase.weeks}.</b> {phase.blurb}</div>
-    </section>
-  );
-}
-
-function PortionsCard() {
-  const [profile] = useProfile();
-  return (
-    <section className="hub-portions">
-      <Portions phase={profile.goal === "cut" ? "cut" : "bulk"} title="Meal prep, per box" />
     </section>
   );
 }
@@ -156,11 +118,8 @@ export default function Hub() {
     <div className="hub area-home">
       <PageHead eyebrow={fromISO(today()).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })} title={`${greeting()}${profile.name ? `, ${profile.name}` : ""}`} right={<SyncBadge />} />
       <WeekBoard />
-      <div className="hub-cols">
-        <div className="stack hub-col"><WeightCard /><PlanCard /></div>
-        <HabitsCard />
-        <PortionsCard />
-      </div>
+      <WeightCard />
+      <PlanCard />
     </div>
   );
 }

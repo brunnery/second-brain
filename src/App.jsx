@@ -3,6 +3,7 @@ import { useRoute, go } from "./app/router.js";
 import SideNav from "./app/SideNav.jsx";
 import { useDesktop } from "./lib/device.js";
 import TrainingPlanPage from "./features/plan/TrainingPlanPage.jsx";
+import FoodPlanPage from "./features/plan/FoodPlanPage.jsx";
 import CardioPlanPage from "./features/plan/CardioPlanPage.jsx";
 import { ToastHost } from "./components/ui.jsx";
 import { useProfile } from "./features/profile/store.js";
@@ -36,6 +37,7 @@ export default function App() {
   // Simplified app (Nov 2026): Train / Food / Money tabs are hidden, their code and data stay.
   if (section === "routines" || (section === "train" && rest[0] === "mobility")) page = <><PageHead eyebrow="Evenings" title="Routines" /><RoutinesView key={rest[0]} initial={rest[0]} /></>;
   else if (section === "plan" && rest[0] === "training") page = <TrainingPlanPage key={rest[1]} date={isoOf(rest[1])} />;
+  else if (section === "plan" && rest[0] === "food") page = <FoodPlanPage key={rest[1]} date={isoOf(rest[1])} />;
   else if (section === "plan" && rest[0] === "cardio") page = <CardioPlanPage date={isoOf(rest[1])} />;
   else if (section === "more") page = <MorePage route={rest} />;
   else page = <TodayPage />;

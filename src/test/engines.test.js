@@ -774,25 +774,27 @@ describe("guide ticks", () => {
   });
 });
 
-import { habitHistory } from "../features/today/engine/hub.js";
-describe("laptop dashboard: habit history", () => {
-  const iso = "2026-12-25"; // Friday
-  const row = (key, data) => habitHistory({ iso, days: 7, ...data }).find((r) => r.key === key);
-  const states = (r) => r.cells.map((c) => c.state).join(" ");
-  it("before the first tick = off, gaps = missed, today unticked = open", () => {
-    const r = row("creatine", { nutrition: { creatine: { "2026-12-21": true, "2026-12-23": true, "2026-12-22": false } } });
-    expect(states(r)).toBe("off off done miss done miss open");
-    expect([r.done, r.due]).toEqual([2, 4]);
+import { foodDay, foodPhase } from "../features/nutrition/engine/foodWeek.js";
+import { BOXES, CUT_WEEK } from "../features/nutrition/data/foodWeek.js";
+describe("food week", () => {
+  const p = foodPhase({ goal: "bulk", pendingGoal: { goal: "cut", from: "2027-01-04" } });
+  it("bulk until the cut starts, but the weekend before already shops and cooks for the cut", () => {
+    expect(foodDay("2026-12-25", p).phase).toBe("bulk");
+    expect(foodDay("2027-01-02", p).prep[0].name).toBe("Weekly shopping");
+    expect(foodDay("2027-01-03", p)).toMatchObject({ phase: "bulk", cook: true });
+    expect(foodDay("2027-01-03", p).prep[0].name).toBe("Meal prep: 10 boxes");
+    expect(foodDay("2027-01-04", p).phase).toBe("cut");
+    expect(foodDay("2027-03-10", foodPhase({ goal: "cut", pendingGoal: null })).phase).toBe("cut");
   });
-  it("training: None and days without a plan day are off", () => {
-    const plan = generatePlan(profile);
-    const r = row("training", { training: { plan, checks: { "2026-12-19": true }, kinds: { "2026-12-24": "none" } } });
-    expect(states(r)).toBe("done off miss miss miss off open"); // Sat … Sun off … Thu None … Fri today
+  it("the 10 cooked boxes are exactly the ones eaten Mon–Fri", () => {
+    for (const b of Object.values(BOXES)) expect(CUT_WEEK.flatMap((d) => d.eat).filter((m) => m.name === `${b.name} box`)).toHaveLength(b.boxes);
+    expect(Object.values(BOXES).reduce((n, b) => n + b.boxes, 0)).toBe(10);
   });
-  it("cardio is never missed; rest evenings are off", () => {
-    expect(states(row("cardio", { cardio: { logs: [{ date: "2026-12-22" }] } }))).toBe("off off off done off off off");
-    const r = row("routine", { routines: { done: { "2026-12-19": "back" }, schedule: ["back", null, "back", "back", "back", "back", "back"] } });
-    expect(states(r)).toBe("done miss miss off miss miss open");
+  it("cut days land at 175–230 g protein", () => {
+    for (const d of ["2027-01-04", "2027-01-05", "2027-01-06", "2027-01-07", "2027-01-08", "2027-01-09", "2027-01-10"]) {
+      const g = foodDay(d, p).protein;
+      expect(g).toBeGreaterThanOrEqual(175); expect(g).toBeLessThanOrEqual(230);
+    }
   });
 });
 

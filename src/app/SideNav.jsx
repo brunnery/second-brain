@@ -8,7 +8,7 @@ const GROUPS = [
     { to: "plan/training", label: "Training", Icon: Dumbbell, color: "var(--train)" },
     { to: "plan/cardio", label: "Cardio", Icon: Flame, color: "var(--cardio)" },
     { to: "routines", label: "Routines", Icon: Moon, color: "var(--mobility)" },
-    { to: "more/portions", label: "Portions", Icon: UtensilsCrossed, color: "var(--food)" },
+    { to: "plan/food", label: "Food", Icon: UtensilsCrossed, color: "var(--food)" },
     { to: "more/body", label: "Weight", Icon: Scale, color: "var(--food)" },
   ],
   [
