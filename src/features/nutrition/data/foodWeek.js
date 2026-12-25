@@ -7,10 +7,10 @@
 const e = (when, name, amount, p) => ({ when, name, amount, p });
 const c = (name, detail = "") => ({ name, detail });
 
-const OATS = e("Breakfast, on the bus", "Overnight oats", "50 g oats, 250 g skyr, 15 g whey, frozen berries", 44);
+const OATS = e("Breakfast", "Overnight oats", "50 g oats, 250 g skyr, 15 g whey, frozen berries. On the bus", 44);
 const TOAST = e("Breakfast", "Toast", "2 wholegrain toast, 200 g cottage cheese, 8 slices chicken cold cuts, 1 egg", 52);
-const CLEAR = e("After the gym", "Clear whey", "30 g in 300–400 ml cold water", 25);
-const BANANA = e("Before the run", "Banana", "and water", 1);
+const CLEAR = e("After gym", "Clear whey", "30 g in 300–400 ml cold water", 25);
+const BANANA = e("Before run", "Banana", "and water", 1);
 const SNACK = e("Snack", "Quark or skyr", "250 g, cinnamon, 1 tsp honey", 25);
 const FRESH = e("Dinner", "Chicken, cooked fresh", "250 g chicken, potatoes or rice, vegetables", 60);
 
@@ -31,7 +31,7 @@ export const CUT_WEEK = [
   { eat: [BANANA, OATS, CLEAR, box("Lunch", "wok"), SNACK, box("Dinner", "mince")], prep: [c("Morning: pack a frozen wok box", "No fridge at uni, it stays cold until noon."), HEAT, SHAKER] },
   { eat: [TOAST, CLEAR, box("Lunch", "wok"), SNACK, box("Dinner", "mince")], prep: [c("Morning: pack a frozen wok box"), HEAT, SHAKER] },
   { eat: [TOAST, CLEAR, e("Lunch", "Eggs and cottage cheese", "3 eggs, 150 g cottage cheese, bread, vegetables", 38), SNACK, { ...FRESH, amount: `${FRESH.amount}. A bit more carbs before the long run` }], prep: [c("Weekly shopping", "After the gym, about 45 min"), c("Cook dinner fresh")] },
-  { eat: [e("Before the long run", "Toast and banana", "coffee", 5), { ...CLEAR, when: "After the run" }, e("Brunch", "Eggs and skyr", "3 eggs, 250 g skyr, bread or fruit", 45), SNACK, FRESH, { ...SNACK, when: "Evening snack" }],
+  { eat: [e("Before run", "Toast and banana", "coffee", 5), { ...CLEAR, when: "After run" }, e("Brunch", "Eggs and skyr", "3 eggs, 250 g skyr, bread or fruit", 45), SNACK, FRESH, { ...SNACK, when: "Evening" }],
     cook: true, prep: [c("Meal prep: 10 boxes", "3 chicken rice, 3 wok, 4 mince pasta. About 2–2.5 h"), c("Boil 4 eggs", "For toast on Tue, Fri and Sat"), oatsFor("Mon"), SHAKER, c("Pack for work", "3 lunch boxes, 3 quark")] },
 ];
 

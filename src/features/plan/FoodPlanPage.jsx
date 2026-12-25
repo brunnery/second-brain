@@ -4,7 +4,7 @@ import { PageHead, Seg } from "../../components/ui.jsx";
 import { useProfile } from "../profile/store.js";
 import { BOXES, COOK_STEPS, SHOPPING } from "../nutrition/data/foodWeek.js";
 import { foodDay, foodPhase } from "../nutrition/engine/foodWeek.js";
-import { today, addDays, weekDays, fmtShort, WEEKDAYS_LONG } from "../../lib/dates.js";
+import { today, addDays, weekDays, dayIdx, fmtShort, WEEKDAYS_LONG } from "../../lib/dates.js";
 
 export default function FoodPlanPage({ date }) {
   const [profile] = useProfile();
@@ -12,7 +12,9 @@ export default function FoodPlanPage({ date }) {
   const iso = date || today();
   // cooking on the weekend before the cut is already for the cut
   const [phase, setPhase] = useState(foodDay(now.cutStart && iso >= addDays(now.cutStart, -2) ? now.cutStart : iso, now).phase);
-  const days = weekDays(today()).map((d) => foodDay(d, { goal: phase }));
+  // the current (or clicked) day first and twice as wide, then the days after it: 3 cards + 4 cards
+  const first = dayIdx(iso);
+  const days = Array.from({ length: 7 }, (_, i) => (first + i) % 7).map((wd) => ({ wd, ...foodDay(weekDays(iso)[wd], { goal: phase }) }));
 
   return (
     <div className="area-food">
@@ -33,8 +35,8 @@ export default function FoodPlanPage({ date }) {
             </section>
             <section className="food-days">
               {days.map((f, i) => (
-                <div key={i} className="card">
-                  <div className="card-head"><h2 className="h2">{WEEKDAYS_LONG[i]}</h2><span className="small muted">about {f.protein} g protein</span></div>
+                <div key={f.wd} className="card" data-first={i === 0 ? "1" : undefined}>
+                  <div className="card-head"><h2 className="h2">{WEEKDAYS_LONG[f.wd]}{i === 0 && iso === today() && <span className="accent small"> Today</span>}</h2><span className="small muted">{f.protein} g protein</span></div>
                   <dl className="food-list">{f.eat.map((m, k) => <div key={k}><dt>{m.when}</dt><dd><b>{m.name}</b><span>{m.amount}</span></dd></div>)}</dl>
                   <h3 className="h3 accent" style={{ margin: "14px 0 6px" }}>To do</h3>
                   <ul className="plan-ul" style={{ marginTop: 0 }}>{f.prep.map((p) => <li key={p.name}>{p.name}{p.detail && <span className="muted">. {p.detail}</span>}</li>)}</ul>

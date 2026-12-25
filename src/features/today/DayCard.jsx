@@ -130,7 +130,7 @@ export default function DayCard({ date, slots, times, canEdit, deload }) {
       <section className="area-food">
         <Head to={`plan/food/${date}`} title="Eat" sub={`about ${food.protein} g protein`} />
         <ul className="dc-blocks">
-          {food.eat.map((m, i) => <li key={i}><span className="dc-when">{m.when.split(",")[0]}</span>{m.name} <span className="dc-amount">{m.amount}</span></li>)}
+          {food.eat.map((m, i) => <li key={i}><span className="dc-when">{m.when}</span>{m.name} <span className="dc-amount">{m.amount}</span></li>)}
         </ul>
       </section>
 

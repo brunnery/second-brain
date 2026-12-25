@@ -167,7 +167,12 @@
 
 /* ---------- food plan page ---------- */
 .food-cook { display: grid; gap: 12px 48px; margin-top: 8px; }
-.food-days { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 20px; align-items: start; }
+.food-days { display: grid; gap: 16px; }
+@media (min-width: 1024px) {
+  .food-days { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 1fr; }
+  .food-days > [data-first] { grid-column: span 2; border-color: var(--accent); }
+  .food-days > [data-first] :is(.food-list, .plan-ul) { font-size: var(--fs-md); }
+}
 .food-shop { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 24px 36px; margin-top: 14px; }
 .food-shop > div { display: grid; gap: 7px; align-content: start; }
 @media (min-width: 1024px) { .food-cook { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -176,7 +181,7 @@
 .food-box .big { width: 26px; color: var(--accent); }
 .food-box p { margin: 3px 0 0; }
 .food-list { margin: 0; display: grid; gap: 10px; font-size: var(--fs-sm); }
-.food-list > div { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 12px; }
+.food-list > div { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 10px; }
 .food-list dt { color: var(--muted); }
 .food-list dd { margin: 0; }
 .food-list dd span { display: block; color: var(--muted); }
