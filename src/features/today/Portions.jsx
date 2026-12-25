@@ -1,11 +1,12 @@
 /* Meal-prep cheat sheet (More → Portions). Reference only, no logging. */
 import { PORTIONS } from "./portions.js";
 
-export default function Portions({ phase }) {
+export default function Portions({ phase, title }) {
   const col = (k) => ({ fontWeight: phase === k ? 800 : 500, color: phase === k ? "var(--food)" : "var(--muted)" });
   return (
     <div className="card tight area-food">
       <div className="stack-sm">
+          {title && <h2 className="h2">{title}</h2>}
           <table style={{ width: "100%", borderCollapse: "collapse" }} className="small">
             <thead><tr className="xs muted"><th style={{ textAlign: "left", padding: "4px 0" }}></th><th style={{ textAlign: "right", ...col("bulk") }}>Bulk</th><th style={{ textAlign: "right", ...col("cut") }}>Cut</th></tr></thead>
             <tbody>

@@ -779,3 +779,25 @@ describe("guide ticks", () => {
     expect(guideProgress(s, e).done).toBe(0);
   });
 });
+
+import { habitHistory } from "../features/today/engine/hub.js";
+describe("laptop dashboard: habit history", () => {
+  const iso = "2026-12-25"; // Friday
+  const row = (key, data) => habitHistory({ iso, days: 7, ...data }).find((r) => r.key === key);
+  const states = (r) => r.cells.map((c) => c.state).join(" ");
+  it("before the first tick = off, gaps = missed, today unticked = open", () => {
+    const r = row("creatine", { nutrition: { creatine: { "2026-12-21": true, "2026-12-23": true, "2026-12-22": false } } });
+    expect(states(r)).toBe("off off done miss done miss open");
+    expect([r.done, r.due]).toEqual([2, 4]);
+  });
+  it("training: None and days without a plan day are off", () => {
+    const plan = generatePlan(profile);
+    const r = row("training", { training: { plan, checks: { "2026-12-19": true }, kinds: { "2026-12-24": "none" } } });
+    expect(states(r)).toBe("done off miss miss miss off open"); // Sat … Sun off … Thu None … Fri today
+  });
+  it("cardio is never missed; rest evenings are off", () => {
+    expect(states(row("cardio", { cardio: { logs: [{ date: "2026-12-22" }] } }))).toBe("off off off done off off off");
+    const r = row("routine", { routines: { done: { "2026-12-19": "back" }, schedule: ["back", null, "back", "back", "back", "back", "back"] } });
+    expect(states(r)).toBe("done miss miss off miss miss open");
+  });
+});

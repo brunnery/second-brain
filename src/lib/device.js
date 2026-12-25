@@ -1,4 +1,5 @@
 /* Small device helpers: beeps, vibration, keeping the screen awake. */
+import { useSyncExternalStore } from "react";
 let ctx = null;
 export function beep(freq = 880, ms = 140, volume = 0.18) {
   try {
@@ -27,3 +28,10 @@ export async function keepAwake(on) {
 export async function copyText(text) {
   try { await navigator.clipboard.writeText(text); return true; } catch { return false; }
 }
+
+/** Laptop layout (same breakpoint as styles/desktop.css). */
+const DESKTOP = "(min-width: 1024px)";
+export const useDesktop = () => useSyncExternalStore(
+  (f) => { const m = window.matchMedia(DESKTOP); m.addEventListener("change", f); return () => m.removeEventListener("change", f); },
+  () => window.matchMedia(DESKTOP).matches,
+);

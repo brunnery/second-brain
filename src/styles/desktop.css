@@ -1,0 +1,83 @@
+/* ================================================================
+   LAPTOP LAYOUT (≥ 1024 px) — side navigation, Today boxes on the left,
+   dashboard on the right, sheets as centred dialogs. Phone + iPad portrait
+   are untouched. Breakpoint also in src/lib/device.js (useDesktop).
+   ================================================================ */
+@media (min-width: 1024px) {
+  :root { --side-w: 172px; }
+  .app { margin: 0 0 0 var(--side-w); max-width: none; padding: 28px 32px 40px; }
+  .app > * { max-width: var(--maxw); }
+  .app > .routines-view { max-width: 1120px; }
+  .app > .desk { max-width: 1480px; margin: 0 auto; }
+
+  .tabbar {
+    right: auto; top: 0; width: var(--side-w); padding: 28px 12px;
+    background: var(--sunken); border-top: 0; border-right: 1px solid var(--line);
+    backdrop-filter: none; -webkit-backdrop-filter: none;
+  }
+  .tabbar-inner { grid-auto-flow: row; gap: 4px; margin: 0; }
+  .tab { flex-direction: row; gap: 12px; padding: 0 12px; min-height: 42px; border-radius: var(--r-md); font-size: var(--fs-md); letter-spacing: 0; color: var(--muted); }
+  .tab:hover { color: var(--text); }
+  .tab.on { background: var(--raised); }
+  .tab .pip { display: none; }
+
+  .desk { display: grid; grid-template-columns: 344px minmax(0, 1fr); gap: 24px; align-items: start; }
+
+  .routines-view { display: grid; grid-template-columns: 372px minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 24px; align-items: start; }
+  .routines-list { grid-column: 2; grid-row: 1 / span 2; }
+
+  .desk .eyebrow { letter-spacing: .08em; }
+  .desk .icon-tile + button .xs, .desk .icon-tile + button .eyebrow { white-space: nowrap; }
+
+  .sheet-backdrop { align-items: center; }
+  .sheet { border-bottom: 1px solid var(--line); border-radius: var(--r-xl); max-height: 86%; padding: 20px; }
+  .sheet .grab { display: none; }
+  .toast { bottom: 28px; }
+}
+
+.hub { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.hub-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.hub-col { gap: 16px; }
+.hub-num { color: var(--text); font-size: var(--fs-lg); font-weight: 800; }
+.hub-portions .card { padding: var(--pad); }
+.week-board { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.wb-day {
+  display: flex; flex-direction: column; gap: 6px; min-width: 0; min-height: 190px; padding: 10px 6px;
+  text-align: left; border: 1px solid transparent; border-radius: var(--r-md); background: var(--sunken); color: inherit;
+}
+button.wb-day:hover { border-color: var(--line-strong); }
+.wb-day[data-on] { border-color: var(--train); }
+.wb-date { display: flex; align-items: baseline; justify-content: space-between; padding: 0 2px 2px; font-size: var(--fs-sm); color: var(--muted); }
+.wb-date b { font-size: var(--fs-lg); }
+.wb-day[data-today] .wb-date { color: var(--train); }
+.wb-item {
+  display: flex; align-items: flex-start; gap: 5px; padding: 6px 5px; border-radius: var(--r-sm);
+  font-size: 12.5px; line-height: 1.3; font-weight: 600; border: 1px solid var(--line); overflow-wrap: anywhere;
+}
+.wb-item > svg { flex: none; margin-top: 1px; color: var(--c); }
+.wb-item[data-done] { background: color-mix(in srgb, var(--c) 17%, transparent); border-color: transparent; }
+.wb-item[data-faded] { color: var(--muted); }
+.wb-item[data-faded] > svg { color: var(--faint); }
+.wb-sub { display: block; font-weight: 500; color: var(--muted); }
+.wb-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: auto; padding: 4px 2px 0; font-size: 12.5px; color: var(--muted); }
+
+.habit-cells { display: flex; gap: 3px; margin-top: 6px; }
+.habit-cells span { flex: 1 1 0; min-width: 0; height: 20px; border-radius: 4px; background: var(--raised); }
+.habit-cells span:nth-child(7n + 1):not(:first-child) { margin-left: 5px; }
+.habit-cells [data-s="done"] { background: var(--c); }
+.habit-cells [data-s="miss"] { background: none; border: 1px solid var(--line-strong); }
+.habit-cells [data-s="open"] { background: none; border: 1px dashed var(--c); }
+
+/* smaller laptops: icon-only navigation; iPad landscape: icon above the text in the week board */
+@media (min-width: 1024px) and (max-width: 1399px) {
+  :root { --side-w: 68px; }
+  .app { padding-inline: 24px; }
+  .tabbar { padding-inline: 10px; }
+  .tab { justify-content: center; padding: 0; gap: 0; font-size: 0; }
+  .wb-item { font-size: 12px; padding-inline: 4px; }
+}
+@media (max-width: 1239px) {
+  .hub-cols { grid-template-columns: minmax(0, 1fr); }
+  .week-board { grid-template-columns: repeat(7, minmax(84px, 1fr)); overflow-x: auto; }
+  .wb-item { flex-direction: column; gap: 3px; font-size: 11.5px; }
+}

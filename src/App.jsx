@@ -38,7 +38,7 @@ export default function App() {
       <nav className="tabbar" aria-label="Main">
         <div className="tabbar-inner">
           {TABS.map(({ key, label, Icon, color }) => (
-            <button key={key} className={`tab ${active === key ? "on" : ""}`} style={{ "--tabc": color }}
+            <button key={key} title={label} className={`tab ${active === key ? "on" : ""}`} style={{ "--tabc": color }}
               aria-current={active === key ? "page" : undefined} onClick={() => go(key)}>
               <Icon size={21} strokeWidth={active === key ? 2.4 : 1.9} />
               {label}

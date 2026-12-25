@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./styles/tokens.css";
 import "./styles/base.css";
+import "./styles/desktop.css";
 import App from "./App.jsx";
 import { clearLegacy } from "./lib/storage.js";
 import { startSync } from "./lib/sync.js";

@@ -31,7 +31,7 @@ export default function RoutinesView() {
   const week = weekDays(today());
 
   return (
-    <div className="stack area-mobility">
+    <div className="stack area-mobility routines-view">
       <div className="card hero">
         <div className="between">
           <div>
@@ -67,6 +67,7 @@ export default function RoutinesView() {
         </div>
       </div>
 
+      <div className="stack routines-list">
       <Chips value={preview} onChange={setPreview} options={Object.values(ROUTINES).map((x) => [x.id, x.name])} />
       {(() => {
         const rt = ROUTINES[preview];
@@ -93,6 +94,7 @@ export default function RoutinesView() {
           </div>
         );
       })()}
+      </div>
 
       <Field label="Weekly schedule">
         <WeekPlanner schedule={r.schedule} onChange={(schedule) => setR((x) => ({ ...x, schedule }))} />

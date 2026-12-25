@@ -20,6 +20,8 @@ import { routineMinutes } from "../routines/programs.js";
 import { WeightSheet } from "../body/BodyView.jsx";
 import StepPlayer from "../../components/StepPlayer.jsx";
 import WeekSheet from "./WeekSheet.jsx";
+import Hub from "./Hub.jsx";
+import { useDesktop } from "../../lib/device.js";
 import GuideSheet from "../training/GuideSheet.jsx";
 import { programWeek } from "../cardio/engine/program.js";
 import { editableDays } from "./engine/week.js";
@@ -49,6 +51,7 @@ export default function TodayPage() {
   const [body] = useBody();
   const [profile] = useProfile();
   const [picked, setPicked] = useState(null); // null = today; else an earlier day of this week
+  const desktop = useDesktop();
   const now = today();
   const editable = editableDays(now);
   const d = picked && editable.includes(picked) ? picked : now; // falls back to today after midnight / a new week
@@ -110,7 +113,7 @@ export default function TodayPage() {
   const weighedToday = body.weights.some((w) => w.date === d);
   const dayKg = body.weights.find((w) => w.date === d)?.kg;
 
-  return (
+  const boxes = (
     <div className="stack area-home">
       <div className="page-head" style={{ marginBottom: 4 }}>
         <div>
@@ -255,4 +258,7 @@ export default function TodayPage() {
       {sheet === "week" && <WeekSheet onClose={() => setSheet(null)} onPick={(iso) => { setPicked(iso === now ? null : iso); setSheet(null); }} />}
     </div>
   );
+
+  // laptop: same boxes on the left, dashboard on the right
+  return desktop ? <div className="desk">{boxes}<Hub selected={d} onPick={setPicked} /></div> : boxes;
 }
