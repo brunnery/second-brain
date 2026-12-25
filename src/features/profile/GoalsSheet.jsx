@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { RefreshCw } from "lucide-react";
-import { Sheet, Seg, toast } from "../../components/ui.jsx";
+import { Sheet, PageHead, Seg, toast } from "../../components/ui.jsx";
 import { useProfile } from "./store.js";
 import { GOALS, PHASES } from "./goals.js";
 import { BodyFields, GoalPicker, PhasePicker, TrainingFields, CardioFields } from "./ProfileForm.jsx";
@@ -21,8 +21,11 @@ function PendingGoal({ p, set }) {
   );
 }
 
+/* laptop: the same content as a page instead of a sheet */
+const Page = ({ title, children }) => <div className="area-train"><PageHead eyebrow="Settings" title={title} />{children}</div>;
+
 /** Edit goal / phase / setup. Changing anything offers to rebuild the plans. */
-export default function GoalsSheet({ onClose, initialTab = "goal" }) {
+export default function GoalsSheet({ onClose = () => {}, initialTab = "goal", page = false }) {
   const [profile, setProfile] = useProfile();
   const [draft, setDraft] = useState(profile);
   const [tab, setTab] = useState(initialTab);
@@ -39,8 +42,9 @@ export default function GoalsSheet({ onClose, initialTab = "goal" }) {
     onClose();
   };
 
+  const Wrap = page ? Page : Sheet;
   return (
-    <Sheet title="Goals & setup" onClose={onClose} area="train">
+    <Wrap title="Goals & setup" onClose={onClose} area="train">
       <div className="stack">
         <Seg value={tab} onChange={setTab} options={[["goal", "Goal"], ["phase", "Phase"], ["setup", "Setup"], ["cardio", "Cardio"], ["body", "Body"]]} />
         {tab === "goal" && <><PendingGoal p={draft} set={set} /><GoalPicker p={draft} set={set} /></>}
@@ -59,10 +63,10 @@ export default function GoalsSheet({ onClose, initialTab = "goal" }) {
             <button className="btn ghost block" onClick={() => save(false)}>Save only (keep my current plans)</button>
             {changedTraining && <div className="xs faint">Rebuilding replaces the training plan (your logged workouts stay). Locked meals are kept.</div>}
           </div>
-        ) : (
+        ) : !page && (
           <button className="btn ghost block" onClick={onClose}>Close</button>
         )}
       </div>
-    </Sheet>
+    </Wrap>
   );
 }

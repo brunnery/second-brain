@@ -20,15 +20,19 @@ import { habitHistory } from "./engine/hub.js";
 import { LineChart, BarChart } from "../../components/charts.jsx";
 import { today, addDays, daysBetween, weekStart, fromISO, fmtShort, fmtDay } from "../../lib/dates.js";
 import { num } from "../../lib/format.js";
+import { go } from "../../app/router.js";
 
-function Item({ icon: Icon, color, done, faded, children, sub }) {
+/* one box in the week board; `to` opens the full plan behind it */
+function Item({ icon: Icon, color, done, faded, children, sub, to }) {
   return (
-    <div className="wb-item" data-done={done ? "1" : undefined} data-faded={faded ? "1" : undefined} style={{ "--c": color }}>
+    <button type="button" className="wb-item" onClick={() => go(to)} data-done={done ? "1" : undefined} data-faded={faded ? "1" : undefined} style={{ "--c": color }}>
       <Icon size={13} aria-label={done ? "Done" : undefined} />
       <span className="grow">{children}{sub && <span className="wb-sub">{sub}</span>}</span>
-    </div>
+    </button>
   );
 }
+
+const CardLink = ({ to, children }) => <h2 className="h2"><button type="button" className="card-link" onClick={() => go(to)}>{children} <ChevronRight size={16} /></button></h2>;
 
 function WeekBoard({ selected, onPick }) {
   const [offset, setOffset] = useState(0);
@@ -68,17 +72,17 @@ function WeekBoard({ selected, onPick }) {
           // planned sessions only from the cut plan, like on Today
           const plan = past || x.cardio.length || x.noCardio ? [] : slots.filter((s) => s.program && s.date === x.date && !cardio.skipped[s.key]);
           const starts = plan.length ? timesFor(profile, training.plan, training.moves, slots, x.date, cardio.skipped).starts : {};
-          const Tag = can ? "button" : "div";
           return (
-            <Tag key={x.date} className="wb-day" {...(can ? { type: "button", onClick: () => onPick(x.date === now ? null : x.date), "aria-label": `Open ${fmtDay(x.date)}` } : {})}
-              data-today={x.date === now ? "1" : undefined} data-on={x.date === selected ? "1" : undefined}>
-              <span className="wb-date"><span>{fromISO(x.date).toLocaleDateString("en-GB", { weekday: "short" })}</span><b>{fromISO(x.date).getDate()}</b></span>
-              <Item icon={Dumbbell} color="var(--train)" done={x.done} faded={!x.done && (past || !kind)}>{kind || (x.done ? "Training" : "Rest")}</Item>
+            <div key={x.date} className="wb-day" data-today={x.date === now ? "1" : undefined} data-on={x.date === selected ? "1" : undefined}>
+              <button type="button" className="wb-date" disabled={!can} title={can ? "Edit this day on the left" : undefined} onClick={() => onPick(x.date === now ? null : x.date)}>
+                <span>{fromISO(x.date).toLocaleDateString("en-GB", { weekday: "short" })}</span><b>{fromISO(x.date).getDate()}</b>
+              </button>
+              <Item to={`plan/training/${x.date}`} icon={Dumbbell} color="var(--train)" done={x.done} faded={!x.done && (past || !kind)}>{kind || (x.done ? "Training" : "Rest")}</Item>
               {x.cardio.map((l) => (
-                <Item key={l.id} icon={Flame} color="var(--cardio)" done sub={`${l.minutes} min`}>{l.quick ? l.note : CARDIO_TYPES[l.type]?.short || CARDIO_TYPES[l.type]?.name || "Cardio"}</Item>
+                <Item key={l.id} to={`plan/cardio/${x.date}`} icon={Flame} color="var(--cardio)" done sub={`${l.minutes} min`}>{l.quick ? l.note : CARDIO_TYPES[l.type]?.short || CARDIO_TYPES[l.type]?.name || "Cardio"}</Item>
               ))}
-              {plan.map((s) => <Item key={s.key} icon={Flame} color="var(--cardio)" sub={starts[s.key]}>{workoutById(s.workoutId)?.name}</Item>)}
-              {rt && <Item icon={Moon} color="var(--mobility)" done={!!x.routine.done} faded={past && !x.routine.done}>{rt.name}</Item>}
+              {plan.map((s) => <Item key={s.key} to={`plan/cardio/${x.date}`} icon={Flame} color="var(--cardio)" sub={starts[s.key]}>{workoutById(s.workoutId)?.name}</Item>)}
+              {rt && <Item to={`routines/${rt.id}`} icon={Moon} color="var(--mobility)" done={!!x.routine.done} faded={past && !x.routine.done}>{rt.name}</Item>}
               {!future && (
                 <span className="wb-foot">
                   <Pill size={14} color={x.creatine ? "var(--money)" : "var(--line-strong)"} aria-label={x.creatine ? "Creatine taken" : "No creatine"} />
@@ -86,7 +90,7 @@ function WeekBoard({ selected, onPick }) {
                   {x.weight != null && <span className="hstack" style={{ gap: 4 }}><Scale size={13} color="var(--food)" />{num(x.weight, 1)}</span>}
                 </span>
               )}
-            </Tag>
+            </div>
           );
         })}
       </div>
@@ -104,8 +108,8 @@ function WeightCard() {
   return (
     <section className="card">
       <div className="card-head">
-        <h2 className="h2">Weight</h2>
-        <span className="small muted">{last ? <><b className="hub-num">{num(last.avg, 1)} kg</b> 7-day average{rate != null ? ` · ${rate > 0 ? "+" : ""}${num(rate, 2)} %/week` : ""}</> : ""}</span>
+        <CardLink to="more/body">Weight</CardLink>
+        <span className="small muted">{last ? <><b className="hub-num">{num(last.avg, 1)} kg</b> 7-day avg{rate != null ? ` · ${rate > 0 ? "+" : ""}${num(rate, 2)} %/week` : ""}</> : ""}</span>
       </div>
       {avg.length > 1 ? (
         <LineChart height={150} labels={avg.map((w) => fmtShort(w.date))} format={(v) => `${num(v, 1)} kg`}
@@ -153,7 +157,7 @@ function PlanCard() {
   return (
     <section className="card">
       <div className="card-head">
-        <h2 className="h2">Cut plan</h2>
+        <CardLink to="plan/cardio">Cut plan</CardLink>
         <span className="small muted"><b className="hub-num">{pw ? `Week ${pw.week} of ${PROGRAM_WEEKS}` : `${wait} day${wait === 1 ? "" : "s"}`}</b>{pw ? "" : " until it starts"}</span>
       </div>
       <BarChart height={132} format={(v) => `${v} km`}

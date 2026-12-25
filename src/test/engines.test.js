@@ -801,3 +801,17 @@ describe("laptop dashboard: habit history", () => {
     expect(states(r)).toBe("done miss miss off miss miss open");
   });
 });
+
+import { programTable } from "../features/cardio/engine/programTable.js";
+import { workoutById as cardioById } from "../features/cardio/data/cardio.js";
+describe("cut plan table", () => {
+  it("lists all 26 weeks with dates, sessions and total time", () => {
+    const t = programTable("2027-01-04", cardioById);
+    expect(t).toHaveLength(26);
+    expect(t[0]).toMatchObject({ week: 1, phase: 1, deload: false, from: "2027-01-04", stairs: "5 × 1 min", thursday: "35 min", longKm: 10 });
+    expect(t[4]).toMatchObject({ phase: 2, stairs: "8 × 1 min", thursday: "4 × 4 min" });
+    expect(t[25].from).toBe("2027-06-28");
+    expect(t.every((w) => w.minutes > 150)).toBe(true);
+    expect(t.filter((w) => w.deload).map((w) => w.week)).toEqual([4, 8, 12, 16, 20, 24]);
+  });
+});

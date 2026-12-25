@@ -47,31 +47,11 @@ function CalendarSection() {
   );
 }
 
-export default function MorePage({ route }) {
-  const [profile] = useProfile();
-  const [goals, setGoals] = useState(false);
+/* Backup file and reset — last part of More on the phone, own page on the laptop */
+function DataSection() {
   const fileRef = useRef(null);
-  const sub = route[0];
-
-  if (sub === "body") return <><PageHead eyebrow="More" title="Body" /><BodyView /></>;
-  if (sub === "portions") return <><PageHead eyebrow="More" title="Portions per box" /><Portions phase={profile.goal === "cut" ? "cut" : "bulk"} /></>;
-  if (sub === "sync") return <><PageHead eyebrow="More" title="Sync" /><SyncPanel /></>;
-  if (sub === "notify") return <><PageHead eyebrow="More" title="Notifications" /><NotifyView /></>;
-  if (sub === "calendar") return <><PageHead eyebrow="More" title="Calendar" /><CalendarSection /></>;
-
   return (
-    <div className="stack">
-      <PageHead eyebrow="Settings" title="More" />
-      <div className="card flush list">
-        <Row icon={Target} title="Goals & setup" sub={`${GOALS[profile.goal].name}${profile.pendingGoal ? ` → ${GOALS[profile.pendingGoal.goal].name} ${fmtShort(profile.pendingGoal.from)}` : ""} · ${profile.daysPerWeek} days${profile.cardioMode === "program" ? " · cut plan cardio" : ""}`} onClick={() => setGoals(true)} />
-        <Row icon={UtensilsCrossed} title="Portions" sub="Chicken · mince · rice · pasta per box" onClick={() => go("more/portions")} />
-        <Row icon={Scale} title="Body weight" sub="Weigh-ins, 7-day average, trend" onClick={() => go("more/body")} />
-        <Row icon={Cloud} title="Cloud sync" sub="iPhone · iPad · laptop" onClick={() => go("more/sync")} />
-        <Row icon={Bell} title="Notifications" sub="Creatine · weigh-in · evening routine" onClick={() => go("more/notify")} />
-        <Row icon={CalendarDays} title="Calendar" sub="Export or subscribe" onClick={() => go("more/calendar")} />
-        <Row icon={Clock} title="Evening routines" sub="Schedule & programs" onClick={() => go("routines")} />
-      </div>
-
+    <>
       <div className="card flush list">
         <Row icon={Download} title="Export backup" sub="All data as a JSON file" onClick={exportBackup} />
         <Row icon={Upload} title="Import backup" sub="Replaces current data" onClick={() => fileRef.current?.click()} />
@@ -91,6 +71,37 @@ export default function MorePage({ route }) {
         toast("All data reset");
         go("home");
       }}><Trash2 size={16} /> Reset all data</button>
+    </>
+  );
+}
+
+export default function MorePage({ route }) {
+  const [profile] = useProfile();
+  const [goals, setGoals] = useState(false);
+  const sub = route[0];
+
+  if (sub === "body") return <><PageHead eyebrow="More" title="Body" /><BodyView /></>;
+  if (sub === "portions") return <><PageHead eyebrow="More" title="Portions per box" /><Portions phase={profile.goal === "cut" ? "cut" : "bulk"} /></>;
+  if (sub === "goals") return <GoalsSheet page />;
+  if (sub === "backup") return <div className="stack"><PageHead eyebrow="Settings" title="Backup" /><DataSection /></div>;
+  if (sub === "sync") return <><PageHead eyebrow="More" title="Sync" /><SyncPanel /></>;
+  if (sub === "notify") return <><PageHead eyebrow="More" title="Notifications" /><NotifyView /></>;
+  if (sub === "calendar") return <><PageHead eyebrow="More" title="Calendar" /><CalendarSection /></>;
+
+  return (
+    <div className="stack">
+      <PageHead eyebrow="Settings" title="More" />
+      <div className="card flush list">
+        <Row icon={Target} title="Goals & setup" sub={`${GOALS[profile.goal].name}${profile.pendingGoal ? ` → ${GOALS[profile.pendingGoal.goal].name} ${fmtShort(profile.pendingGoal.from)}` : ""} · ${profile.daysPerWeek} days${profile.cardioMode === "program" ? " · cut plan cardio" : ""}`} onClick={() => setGoals(true)} />
+        <Row icon={UtensilsCrossed} title="Portions" sub="Chicken · mince · rice · pasta per box" onClick={() => go("more/portions")} />
+        <Row icon={Scale} title="Body weight" sub="Weigh-ins, 7-day average, trend" onClick={() => go("more/body")} />
+        <Row icon={Cloud} title="Cloud sync" sub="iPhone · iPad · laptop" onClick={() => go("more/sync")} />
+        <Row icon={Bell} title="Notifications" sub="Creatine · weigh-in · evening routine" onClick={() => go("more/notify")} />
+        <Row icon={CalendarDays} title="Calendar" sub="Export or subscribe" onClick={() => go("more/calendar")} />
+        <Row icon={Clock} title="Evening routines" sub="Schedule & programs" onClick={() => go("routines")} />
+      </div>
+
+      <DataSection />
 
       <div className="note xs"><Info size={14} /><span>Second Brain v2 · suggestions are rule-based (training science + nutrition guidelines), not medical advice. With back pain or new symptoms, check with a physio first.</span></div>
       {goals && <GoalsSheet onClose={() => setGoals(false)} />}

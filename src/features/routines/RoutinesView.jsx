@@ -22,12 +22,12 @@ export function useRoutineToday(iso = today()) {
 
 export { routineSteps };
 
-export default function RoutinesView() {
+export default function RoutinesView({ initial }) {
   const [r, setR] = useRoutines();
   const [profile] = useProfile();
   const { routine, done, streak, markDone } = useRoutineToday();
   const [playing, setPlaying] = useState(null);
-  const [preview, setPreview] = useState(routine?.id || "back");
+  const [preview, setPreview] = useState(ROUTINES[initial]?.id || routine?.id || "back");
   const week = weekDays(today());
 
   return (
