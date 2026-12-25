@@ -4,12 +4,10 @@
 import { useState } from "react";
 import { Play, Check, Moon, Pill, Scale, Dumbbell, Flame, ChevronRight, Trash2, Utensils } from "lucide-react";
 import { useTraining } from "../training/store.js";
-import { useNutrition } from "../nutrition/store.js";
 import { useCardio } from "../cardio/store.js";
 import { useBody } from "../body/store.js";
-import { TRAINING_KINDS, kindOfDay, kindForDate } from "../training/engine/kinds.js";
+import { TRAINING_KINDS, kindOfDay } from "../training/engine/kinds.js";
 import { useProfile } from "../profile/store.js";
-import { dayForDate } from "../training/engine/plan.js";
 import { movingAverage } from "../nutrition/engine/nutrition.js";
 import { CARDIO_TYPES, workoutById } from "../cardio/data/cardio.js";
 import { useCardioWeek, timesFor } from "../coach.js";
@@ -19,6 +17,7 @@ import { useRoutineToday, routineSteps } from "../routines/RoutinesView.jsx";
 import { routineMinutes } from "../routines/programs.js";
 import { WeightSheet } from "../body/BodyView.jsx";
 import StepPlayer from "../../components/StepPlayer.jsx";
+import { useDay, plannedLog } from "./useDay.js";
 import WeekSheet from "./WeekSheet.jsx";
 import Hub from "./Hub.jsx";
 import { useDesktop } from "../../lib/device.js";
@@ -37,21 +36,17 @@ const greeting = () => {
   return h < 5 ? "Late night" : h < 11 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
 };
 
-function streakOf(map) {
-  let s = 0;
-  let d = map[today()] ? today() : addDays(today(), -1);
-  while (map[d]) { s++; d = addDays(d, -1); }
-  return s;
+/* laptop: the week with detailed day cards instead of these boxes */
+export default function TodayPage() {
+  return useDesktop() ? <Hub /> : <PhoneToday />;
 }
 
-export default function TodayPage() {
-  const [training, setTraining] = useTraining();
-  const [nutrition, setNutrition] = useNutrition();
-  const [cardio, setCardio] = useCardio();
+function PhoneToday() {
+  const [training] = useTraining();
+  const [cardio] = useCardio();
   const [body] = useBody();
   const [profile] = useProfile();
   const [picked, setPicked] = useState(null); // null = today; else an earlier day of this week
-  const desktop = useDesktop();
   const now = today();
   const editable = editableDays(now);
   const d = picked && editable.includes(picked) ? picked : now; // falls back to today after midnight / a new week
@@ -62,58 +57,29 @@ export default function TodayPage() {
   const [showHow, setShowHow] = useState(false); // planned cardio: description only after a tap
   const dayLabel = fromISO(d).toLocaleDateString("en-GB", { weekday: "long" });
 
-  const day = dayForDate(training.plan, d, training.moves);
+  const { day, kind, noTraining, trained, trainedOn, toggleTrained, pickKind, logs: cardioToday, noCardio, setNoCardio, deleteLog, creatine, toggleCreatine, foodLogged, toggleFood, kg: dayKg } = useDay(d);
   // Cut plan: today's planned cardio from the program (auto-planner suggestions stay hidden as before)
   const cardioWeek = useCardioWeek(d);
   const plannedSlot = profile.cardioMode === "program" ? cardioWeek.find((s) => s.date === d && s.program && !cardio.skipped[s.key]) : null;
   const plannedW = plannedSlot ? workoutById(plannedSlot.workoutId) : null;
   const plannedAt = plannedSlot ? timesFor(profile, training.plan, training.moves, cardioWeek, d, cardio.skipped).starts[plannedSlot.key] : null;
-  const checks = training.checks || {};
-  const trainedOn = (iso) => !!checks[iso] || training.sessions.some((s) => s.date === iso && s.finishedAt);
-  const trained = trainedOn(d);
-  const toggleTrained = () => setTraining((t) => {
-    if (t.kinds?.[d] === "none") { const k = { ...t.kinds }; delete k[d]; return { ...t, kinds: k } } // un-tick "none" → back to plan
-    const c = { ...(t.checks || {}) };
-    if (c[d]) delete c[d]; else c[d] = day?.id || true;
-    return { ...t, checks: c };
-  });
   const ws = weekStart(d);
   const planned = training.plan?.days.length || 0;
   const doneWeek = [0, 1, 2, 3, 4, 5, 6].filter((k) => trainedOn(addDays(ws, k))).length;
 
   const planKind = kindOfDay(day);
-  const kind = kindForDate(training.kinds, d, day);
   const kindInfo = TRAINING_KINDS[kind];
-  const noTraining = kind === "none";
   const trainingTicked = trained || noTraining;
-  // "None" = deliberately no training today: counts as handled (ticked) but not as a training
-  const pickKind = (k) => setTraining((t) => {
-    const c = { ...(t.checks || {}) };
-    if (k === "none") delete c[d];
-    return { ...t, checks: c, kinds: { ...(t.kinds || {}), [d]: k } };
-  });
-
   const pw = programWeek(d, profile.programStart || undefined); // cut-plan week (deload info for the session guide)
-  const creatine = !!nutrition.creatine[d];
-  const foodLogged = !!nutrition.foodLogged?.[d];
-  const cardioToday = cardio.logs.filter((l) => l.date === d);
-  const noCardio = (cardio.picks || {})[d] === "none";
   const cardioDone = cardioToday.length > 0 || noCardio;
-  // "None" = deliberately no cardio today: ticked off, nothing logged. Tapping None again clears it.
-  const setNoCardio = (on) => setCardio((c) => {
-    const p = { ...(c.picks || {}) };
-    if (on) p[d] = "none"; else delete p[d];
-    return { ...c, picks: p };
-  });
   const toggleCardio = () => (noCardio ? setNoCardio(false) : setSheet("cardio"));
 
   const weights = [...body.weights].sort((a, b) => (a.date < b.date ? -1 : 1));
   const avg = movingAverage(weights);
   const last = avg[avg.length - 1];
   const weighedToday = body.weights.some((w) => w.date === d);
-  const dayKg = body.weights.find((w) => w.date === d)?.kg;
 
-  const boxes = (
+  return (
     <div className="stack area-home">
       <div className="page-head" style={{ marginBottom: 4 }}>
         <div>
@@ -180,7 +146,7 @@ export default function TodayPage() {
         {cardioToday.map((l) => (
           <div key={l.id} className="between small">
             <span><b>{l.quick ? l.note : `${CARDIO_TYPES[l.type]?.name}${l.note ? ` · ${l.note}` : ""}`}</b> <span className="xs muted">· {logSummary(l)}</span></span>
-            <button className="iconbtn sm bare" aria-label="Delete cardio" onClick={() => setCardio((c) => ({ ...c, logs: c.logs.filter((x) => x.id !== l.id) }))}><Trash2 size={15} className="faint" /></button>
+            <button className="iconbtn sm bare" aria-label="Delete cardio" onClick={() => deleteLog(l.id)}><Trash2 size={15} className="faint" /></button>
           </div>
         ))}
         {plannedW && !noCardio && !cardioToday.length && (
@@ -213,7 +179,7 @@ export default function TodayPage() {
         <button className="grow" style={{ background: "none", border: 0, color: "inherit", textAlign: "left", padding: 0, cursor: "pointer" }} onClick={() => go("routines")}>
           <div className="eyebrow">{isToday ? `Tonight · ${profile.routineTime}` : `${dayLabel} evening`}</div>
           <div className="h3">{rt.routine ? rt.routine.name : "Rest evening"}</div>
-          <div className="xs muted">{rt.routine ? `${routineMinutes(rt.routine)} min · ` : ""}{rt.streak} evening streak</div>
+          <div className="xs muted">{rt.routine ? `${routineMinutes(rt.routine)} min` : "Nothing scheduled"}</div>
         </button>
         {isToday && rt.routine && !rt.done && <button className="btn sm primary" onClick={() => setPlaying(true)}><Play size={14} /> Start</button>}
         {/* rest evening = nothing to do, so it counts as ticked */}
@@ -222,14 +188,14 @@ export default function TodayPage() {
 
       {/* creatine */}
       <div className="card tight between area-money">
-        <span className="hstack small" style={{ gap: 8 }}><Pill size={16} color="var(--money)" /> Creatine 5 g <span className="xs muted">· {streakOf(nutrition.creatine)} day streak</span></span>
-        <CheckBox on={creatine} label="Creatine taken" onClick={() => setNutrition((x) => ({ ...x, creatine: { ...x.creatine, [d]: !creatine } }))} />
+        <span className="hstack small" style={{ gap: 8 }}><Pill size={16} color="var(--money)" /> Creatine 5 g</span>
+        <CheckBox on={creatine} label="Creatine taken" onClick={toggleCreatine} />
       </div>
 
       {/* food logged — simple tick for now, details can come later */}
       <div className="card tight between" style={{ "--accent": "var(--good)" }}>
-        <span className="hstack small" style={{ gap: 8 }}><Utensils size={16} color="var(--good)" /> Food logged <span className="xs muted">· {streakOf(nutrition.foodLogged || {})} day streak</span></span>
-        <CheckBox on={foodLogged} label="Food logged" onClick={() => setNutrition((x) => ({ ...x, foodLogged: { ...(x.foodLogged || {}), [d]: !foodLogged } }))} />
+        <span className="hstack small" style={{ gap: 8 }}><Utensils size={16} color="var(--good)" /> Food logged</span>
+        <CheckBox on={foodLogged} label="Food logged" onClick={toggleFood} />
       </div>
 
       {/* weight */}
@@ -253,12 +219,9 @@ export default function TodayPage() {
       {sheet === "cardio" && <CardioLogSheet initial={{ date: d }} onClose={() => setSheet(null)} />}
       {sheet === "weekplan" && <WeekPlanSheet iso={d} onClose={() => setSheet(null)} />}
       {sheet === "slot" && plannedSlot && <SlotSheet slot={plannedSlot} onClose={() => setSheet(null)} />}
-      {sheet === "planned" && plannedW && <CardioLogSheet initial={{ date: d, type: plannedW.type, intent: plannedW.intent, minutes: plannedW.minutes, workoutId: plannedW.id, slotKey: plannedSlot.key, ...(plannedW.km ? { distance: plannedW.km } : {}) }} onClose={() => setSheet(null)} />}
+      {sheet === "planned" && plannedW && <CardioLogSheet initial={plannedLog(plannedSlot, plannedW, d)} onClose={() => setSheet(null)} />}
       {sheet === "guide" && <GuideSheet date={d} kind={kind} dayKey={kind === planKind ? day?.key : null} deload={!!(profile.cardioMode === "program" && pw?.deload)} week={pw?.week} onClose={() => setSheet(null)} onWeek={() => setSheet("week")} />}
       {sheet === "week" && <WeekSheet onClose={() => setSheet(null)} onPick={(iso) => { setPicked(iso === now ? null : iso); setSheet(null); }} />}
     </div>
   );
-
-  // laptop: same boxes on the left, dashboard on the right
-  return desktop ? <div className="desk">{boxes}<Hub selected={d} onPick={setPicked} /></div> : boxes;
 }

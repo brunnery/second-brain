@@ -1,5 +1,3 @@
-import { addDays, dayIdx, today } from "../../lib/dates.js";
-
 /* ================================================================
    EVENING ROUTINES — accepted versions, kept 1:1 from the old app.
    Do not change exercises, order or timings without asking.
@@ -83,16 +81,4 @@ export function swapDays(schedule, from, to) {
   const next = [...schedule];
   [next[from], next[to]] = [schedule[to], schedule[from]];
   return next;
-}
-
-/** Consecutive scheduled evenings completed; unscheduled evenings never break the streak. */
-export function routineStreak(done, schedule, from = today()) {
-  let streak = 0;
-  let d = done[from] ? from : addDays(from, -1); // today not done yet doesn't break it
-  for (let i = 0; i < 400; i++) {
-    if (done[d]) streak++;
-    else if (schedule[dayIdx(d)]) break;
-    d = addDays(d, -1);
-  }
-  return streak;
 }

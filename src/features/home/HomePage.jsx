@@ -31,13 +31,6 @@ const greeting = () => {
   return h < 5 ? "Late night" : h < 11 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
 };
 
-function streakOf(map) {
-  let s = 0;
-  let d = map[today()] ? today() : addDays(today(), -1);
-  while (map[d]) { s++; d = addDays(d, -1); }
-  return s;
-}
-
 export default function HomePage() {
   const [training] = useTraining();
   const [nutrition, setNutrition] = useNutrition();
@@ -140,7 +133,6 @@ export default function HomePage() {
         <div className="grow">
           <div className="eyebrow">Tonight · {profile.routineTime}</div>
           <div className="h3">{rt.routine ? rt.routine.name : "Rest evening"}</div>
-          <div className="xs muted">{rt.streak} evening streak</div>
         </div>
         {rt.routine && (rt.done ? <span className="badge" style={{ "--b": "var(--good)" }}><Check size={12} /> done</span>
           : <button className="btn sm primary" onClick={() => setPlaying(true)}><Play size={14} /> Start</button>)}
@@ -170,21 +162,18 @@ export default function HomePage() {
           </div>
         )}
         <div className="between mt" style={{ paddingTop: 10, borderTop: "1px solid var(--line)" }}>
-          <span className="hstack small" style={{ gap: 8 }}><Pill size={16} color="var(--mobility)" /> Creatine 5 g <span className="xs muted">· {streakOf(nutrition.creatine)} day streak</span></span>
+          <span className="hstack small" style={{ gap: 8 }}><Pill size={16} color="var(--mobility)" /> Creatine 5 g</span>
           <CheckBox on={creatine} label="Creatine taken" onClick={() => setNutrition((x) => ({ ...x, creatine: { ...x.creatine, [d]: !creatine } }))} />
         </div>
       </div>
 
       {/* week */}
-      <div className="grid3">
+      <div className="grid2">
         <button className="card tight press center" onClick={() => go("train/progress")}>
           <div className="big" style={{ fontSize: 26 }}>{doneWeek}<span className="muted" style={{ fontSize: 15 }}>/{planned}</span></div><div className="xs muted">workouts</div>
         </button>
         <button className="card tight press center" onClick={() => go("train/cardio")}>
           <div className="big" style={{ fontSize: 26 }}>{cardioMin}<span className="muted" style={{ fontSize: 15 }}>′</span></div><div className="xs muted">cardio</div>
-        </button>
-        <button className="card tight press center" onClick={() => go("train/mobility")}>
-          <div className="big" style={{ fontSize: 26 }}>{rt.streak}</div><div className="xs muted">routine streak</div>
         </button>
       </div>
 

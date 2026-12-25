@@ -105,7 +105,7 @@ export default function TodayFood() {
 
       <div className="card tight hstack">
         <span className="icon-tile" style={{ "--tile": "var(--mobility)" }}><Pill size={18} /></span>
-        <div className="grow"><div className="h3">Creatine 5 g</div><div className="xs muted">Daily, any time. Streak keeps you honest.</div></div>
+        <div className="grow"><div className="h3">Creatine 5 g</div><div className="xs muted">Daily, any time.</div></div>
         <CheckBox on={creatine} label="Creatine taken" onClick={() => setN((x) => ({ ...x, creatine: { ...x.creatine, [today()]: !creatine } }))} />
       </div>
 

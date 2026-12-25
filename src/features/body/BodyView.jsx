@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Plus, Trash2, Scale } from "lucide-react";
 import { useBody } from "./store.js";
+import { useDesktop } from "../../lib/device.js";
 import { useProfile } from "../profile/store.js";
 import { GOALS } from "../profile/goals.js";
 import { movingAverage, weeklyRate } from "../nutrition/engine/nutrition.js";
@@ -40,6 +41,7 @@ export default function BodyView() {
   const [body, setBody] = useBody();
   const [profile] = useProfile();
   const [adding, setAdding] = useState(false);
+  const desktop = useDesktop();
   const sorted = [...body.weights].sort((a, b) => (a.date < b.date ? -1 : 1));
   const avg = movingAverage(sorted);
   const rate = weeklyRate(sorted);
@@ -47,7 +49,8 @@ export default function BodyView() {
   const last = avg[avg.length - 1];
 
   return (
-    <div className="stack area-food">
+    <div className="stack area-food body-page">
+      <div className="stack">
       <div className="grid3">
         <Stat value={last ? `${num(last.kg, 1)}` : "–"} label="Last kg" />
         <Stat value={last ? `${num(last.avg, 1)}` : "–"} label="7-day avg" />
@@ -56,14 +59,15 @@ export default function BodyView() {
       <div className="xs muted">Target for {GOALS[profile.goal].name}: {lo} to {hi} % body weight per week. The trend needs ~2 weeks of weigh-ins.</div>
       <div className="card">
         {sorted.length > 1 ? (
-          <LineChart labels={sorted.map((w) => fmtShort(w.date))} format={(v) => `${num(v, 1)} kg`}
+          <LineChart {...(desktop ? { width: 820, height: 380 } : {})} labels={sorted.map((w) => fmtShort(w.date))} format={(v) => `${num(v, 1)} kg`}
             series={[{ name: "Weigh-in", color: "var(--faint)", values: sorted.map((w) => w.kg) }, { name: "7-day average", color: "var(--food)", values: avg.map((w) => +w.avg.toFixed(2)), dots: false }]} />
         ) : <Empty>Log a few weigh-ins to see the trend.</Empty>}
       </div>
       <button className="btn primary" onClick={() => setAdding(true)}><Plus size={16} /> Log weight</button>
+      </div>
       {sorted.length > 0 && (
         <div className="card flush list">
-          {[...sorted].reverse().slice(0, 30).map((w) => (
+          {[...sorted].reverse().slice(0, desktop ? 90 : 30).map((w) => (
             <div key={w.date} className="row">
               <Scale size={16} className="faint" />
               <span className="grow small">{fmtDay(w.date)}</span>

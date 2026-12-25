@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { Play, Check, Moon, Flame } from "lucide-react";
+import { Play, Check, Moon } from "lucide-react";
 import { useRoutines } from "./store.js";
-import { ROUTINES, routineMinutes, routineStreak, routineSteps, TRANSITION_SEC } from "./programs.js";
+import { ROUTINES, routineMinutes, routineSteps, TRANSITION_SEC } from "./programs.js";
 import WeekPlanner from "./WeekPlanner.jsx";
 import { useProfile } from "../profile/store.js";
 import StepPlayer from "../../components/StepPlayer.jsx";
@@ -17,7 +17,7 @@ export function useRoutineToday(iso = today()) {
     if (done[iso]) delete done[iso]; else done[iso] = id || "back";
     return { ...x, done };
   });
-  return { routine: id ? ROUTINES[id] : null, done: !!r.done[iso], streak: routineStreak(r.done, r.schedule), markDone, toggle };
+  return { routine: id ? ROUTINES[id] : null, done: !!r.done[iso], markDone, toggle };
 }
 
 export { routineSteps };
@@ -25,7 +25,7 @@ export { routineSteps };
 export default function RoutinesView({ initial }) {
   const [r, setR] = useRoutines();
   const [profile] = useProfile();
-  const { routine, done, streak, markDone } = useRoutineToday();
+  const { routine, done, markDone } = useRoutineToday();
   const [playing, setPlaying] = useState(null);
   const [preview, setPreview] = useState(ROUTINES[initial]?.id || routine?.id || "back");
   const week = weekDays(today());
@@ -38,10 +38,6 @@ export default function RoutinesView({ initial }) {
             <div className="eyebrow">Tonight · {profile.routineTime}</div>
             <h2 className="h2" style={{ fontSize: 22 }}>{routine ? routine.name : "Rest evening"}</h2>
             <div className="small muted">{routine ? `${routine.tagline} · ${routineMinutes(routine)} min` : "Nothing scheduled — or pick any routine below."}</div>
-          </div>
-          <div className="center">
-            <div className="hstack" style={{ gap: 4, justifyContent: "center" }}><Flame size={18} color="var(--cardio)" /><span className="big" style={{ fontSize: 28 }}>{streak}</span></div>
-            <div className="xs muted">streak</div>
           </div>
         </div>
         {routine && (

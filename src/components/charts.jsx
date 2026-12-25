@@ -20,8 +20,8 @@ function niceTicks(min, max, count = 4) {
 
 const fmtTick = (v) => (Math.abs(v) >= 1000 ? `${+(v / 1000).toFixed(1)}k` : `${+v.toFixed(1)}`);
 
-function Tooltip({ x, y, lines, h }) {
-  const left = Math.min(Math.max(x, 60), W - 60);
+function Tooltip({ x, y, lines, h, W: w = W }) {
+  const left = Math.min(Math.max(x, 60), w - 60);
   return (
     <g pointerEvents="none">
       <line x1={x} x2={x} y1={PAD.t} y2={h - PAD.b} stroke="var(--line-strong)" strokeWidth="1" />
@@ -38,8 +38,9 @@ function Tooltip({ x, y, lines, h }) {
  * LineChart
  * series: [{ name, color, values: number|null[] , dashed? }]
  * labels: string[] (x axis)
+ * width: drawing width; pass about the real pixel width on big screens so the text stays small
  */
-export function LineChart({ series, labels, height = 160, format = (v) => fmtTick(v), yMin }) {
+export function LineChart({ series, labels, height = 160, format = (v) => fmtTick(v), yMin, width: W = 340 }) {
   const [hover, setHover] = useState(null);
   const all = series.flatMap((s) => s.values).filter((v) => v != null);
   if (!all.length) return <div className="empty">No data yet.</div>;
@@ -48,7 +49,7 @@ export function LineChart({ series, labels, height = 160, format = (v) => fmtTic
   const n = labels.length;
   const x = (i) => PAD.l + (n <= 1 ? (W - PAD.l - PAD.r) / 2 : (i * (W - PAD.l - PAD.r)) / (n - 1));
   const y = (v) => height - PAD.b - ((v - lo) / (hi - lo || 1)) * (height - PAD.t - PAD.b);
-  const labelEvery = Math.ceil(n / 6);
+  const labelEvery = Math.ceil(n / (W / 57));
 
   const onMove = (e) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -68,7 +69,7 @@ export function LineChart({ series, labels, height = 160, format = (v) => fmtTic
           </g>
         ))}
         {labels.map((l, i) => i % labelEvery === 0 && (
-          <text key={i} x={x(i)} y={height - 6} textAnchor="middle" fontSize="9.5" fill="var(--faint)">{l}</text>
+          <text key={i} x={x(i)} y={height - 6} textAnchor={x(i) > W - 24 ? "end" : "middle"} fontSize="9.5" fill="var(--faint)">{l}</text>
         ))}
         {series.map((s) => {
           let d = "";
@@ -83,7 +84,7 @@ export function LineChart({ series, labels, height = 160, format = (v) => fmtTic
           );
         })}
         {hover != null && (
-          <Tooltip x={x(hover)} h={height}
+          <Tooltip W={W} x={x(hover)} h={height}
             y={Math.min(...series.map((s) => (s.values[hover] != null ? y(s.values[hover]) : height)))}
             lines={[labels[hover], ...series.filter((s) => s.values[hover] != null).map((s) => `${series.length > 1 ? `${s.name}: ` : ""}${format(s.values[hover])}`)]} />
         )}

@@ -87,10 +87,10 @@ export default function NotifyView() {
     return { ...m, rules: { ...m.rules, [id]: { ...m.rules[id], ...patch } } };
   });
   return (
-    <div className="stack" style={{ "--accent": "var(--train)" }}>
+    <div className="stack notify-page" style={{ "--accent": "var(--train)" }}>
       <DeviceCard />
       <div className="small muted">Reminders repeat until you tick the item off in the app. The server checks every 5 minutes; changes here reach it with the next sync.</div>
-      {Object.keys(NOTIFY_RULES).map((id) => <RuleCard key={id} id={id} rule={cfg.rules[id]} onChange={(p) => update(id, p)} />)}
+      <div className="stack notify-rules">{Object.keys(NOTIFY_RULES).map((id) => <RuleCard key={id} id={id} rule={cfg.rules[id]} onChange={(p) => update(id, p)} />)}</div>
     </div>
   );
 }

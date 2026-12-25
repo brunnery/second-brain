@@ -7,9 +7,9 @@ import { mealById, MEALS } from "../features/nutrition/data/meals.js";
 import { parseLabel, labelWarning, labelMacros } from "../features/nutrition/engine/label.js";
 import { EXERCISES } from "../features/training/data/exercises.js";
 import { FOODS } from "../features/nutrition/data/foods.js";
-import { routineStreak, DEFAULT_SCHEDULE, ROUTINES, routineSteps, routineMinutes, assignDay, swapDays } from "../features/routines/programs.js";
+import { ROUTINES, routineSteps, routineMinutes, assignDay, swapDays } from "../features/routines/programs.js";
 import { PORTIONS } from "../features/today/portions.js";
-import { addDays, dayIdx, weekStart } from "../lib/dates.js";
+import { addDays, weekStart } from "../lib/dates.js";
 import { decideSync } from "../lib/sync.js";
 
 const profile = { goal: "leanBulk", phase: "hypertrophy", daysPerWeek: 6, sessionMin: 75, backCare: true, equipment: "gym" };
@@ -177,12 +177,6 @@ describe("nutrition", () => {
 });
 
 describe("routines + sync + dates", () => {
-  it("streak ignores unscheduled evenings", () => {
-    const sat = "2026-10-10";
-    const done = { [sat]: "back", [addDays(sat, -3)]: "mobility" };
-    expect(dayIdx(sat)).toBe(5);
-    expect(routineStreak(done, DEFAULT_SCHEDULE, addDays(sat, 1))).toBe(2);
-  });
   it("decideSync", () => {
     expect(decideSync("2026-01-02T00:00:00Z", "2026-01-01T00:00:00Z")).toBe("push");
     expect(decideSync("2026-01-01T00:00:00Z", "2026-01-02T00:00:00Z")).toBe("pull");

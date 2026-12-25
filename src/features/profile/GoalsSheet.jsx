@@ -22,7 +22,7 @@ function PendingGoal({ p, set }) {
 }
 
 /* laptop: the same content as a page instead of a sheet */
-const Page = ({ title, children }) => <div className="area-train"><PageHead eyebrow="Settings" title={title} />{children}</div>;
+const Page = ({ title, children }) => <div className="area-train goals-page"><PageHead eyebrow="Settings" title={title} />{children}</div>;
 
 /** Edit goal / phase / setup. Changing anything offers to rebuild the plans. */
 export default function GoalsSheet({ onClose = () => {}, initialTab = "goal", page = false }) {

@@ -25,6 +25,8 @@
   --food: #ffc94a;       /* amber — nutrition */
   --money: #7cc4ff;      /* sky — finance */
 
+  --accent: var(--train); /* default, so primary buttons are never invisible; .area-* overrides it */
+
   /* status */
   --good: #63d98f;
   --warn: #ffc94a;

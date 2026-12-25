@@ -1,97 +1,65 @@
-/* Laptop only (≥ 1024 px): the dashboard next to the Today boxes —
-   week board, weight trend, habits of the last 4 weeks, long-run plan. The phone never renders it. */
-import { useState } from "react";
-import { ChevronLeft, ChevronRight, Dumbbell, Flame, Moon, Pill, Scale, Utensils } from "lucide-react";
+/* Laptop start page (≥ 1024 px): the whole week as detailed day cards, below it weight trend,
+   the last 4 weeks, long-run plan and portions. The phone shows TodayPage instead. */
+import { useEffect, useRef, useState } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useTraining } from "../training/store.js";
 import { useCardio } from "../cardio/store.js";
 import { useRoutines } from "../routines/store.js";
 import { useNutrition } from "../nutrition/store.js";
 import { useBody } from "../body/store.js";
 import { useProfile } from "../profile/store.js";
-import { TRAINING_KINDS } from "../training/engine/kinds.js";
-import { CARDIO_TYPES, workoutById } from "../cardio/data/cardio.js";
 import { LONG_RUN_KM, PROGRAM_PHASES, PROGRAM_WEEKS, DEFAULT_PROGRAM_START, programWeek } from "../cardio/engine/program.js";
-import { ROUTINES } from "../routines/programs.js";
 import { movingAverage, weeklyRate } from "../nutrition/engine/nutrition.js";
 import { useCardioWeek, timesFor } from "../coach.js";
-import { weekOverview, editableDays } from "./engine/week.js";
+import { editableDays } from "./engine/week.js";
+import DayCard from "./DayCard.jsx";
+import { PageHead } from "../../components/ui.jsx";
+import { SyncBadge } from "../settings/SyncPanel.jsx";
 import Portions from "./Portions.jsx";
 import { habitHistory } from "./engine/hub.js";
 import { LineChart, BarChart } from "../../components/charts.jsx";
-import { today, addDays, daysBetween, weekStart, fromISO, fmtShort, fmtDay } from "../../lib/dates.js";
+import { today, addDays, daysBetween, weekStart, weekDays, fromISO, fmtShort, fmtDay } from "../../lib/dates.js";
 import { num } from "../../lib/format.js";
 import { go } from "../../app/router.js";
 
-/* one box in the week board; `to` opens the full plan behind it */
-function Item({ icon: Icon, color, done, faded, children, sub, to }) {
-  return (
-    <button type="button" className="wb-item" onClick={() => go(to)} data-done={done ? "1" : undefined} data-faded={faded ? "1" : undefined} style={{ "--c": color }}>
-      <Icon size={13} aria-label={done ? "Done" : undefined} />
-      <span className="grow">{children}{sub && <span className="wb-sub">{sub}</span>}</span>
-    </button>
-  );
-}
-
 const CardLink = ({ to, children }) => <h2 className="h2"><button type="button" className="card-link" onClick={() => go(to)}>{children} <ChevronRight size={16} /></button></h2>;
 
-function WeekBoard({ selected, onPick }) {
+function WeekBoard() {
   const [offset, setOffset] = useState(0);
+  const board = useRef(null);
+  // small screens scroll the week sideways: start at today
+  useEffect(() => {
+    const el = board.current;
+    const card = el?.querySelector("[data-today]");
+    if (el) el.scrollLeft = card ? card.offsetLeft - el.offsetLeft - 160 : 0;
+  }, [offset]);
   const [training] = useTraining();
   const [cardio] = useCardio();
-  const [routines] = useRoutines();
-  const [nutrition] = useNutrition();
-  const [body] = useBody();
   const [profile] = useProfile();
   const now = today();
   const iso = addDays(weekStart(now), offset * 7);
   const slots = useCardioWeek(iso);
-  const week = weekOverview({ iso, training, cardioLogs: cardio.logs, cardioPicks: cardio.picks, routines, creatine: nutrition.creatine, weights: body.weights });
   const editable = editableDays(now);
-  const pw = profile.cardioMode === "program" ? programWeek(iso, profile.programStart || undefined) : null;
+  const program = profile.cardioMode === "program";
+  const pw = program ? programWeek(iso, profile.programStart || undefined) : null;
 
   return (
-    <section className="card">
+    <section>
       <div className="card-head">
-        <div>
+        <div className="hstack" style={{ alignItems: "baseline" }}>
           <h2 className="h2">{offset === 0 ? "This week" : offset === 1 ? "Next week" : offset === -1 ? "Last week" : `Week of ${fmtShort(iso)}`}</h2>
-          <div className="small muted">{fmtShort(iso)} – {fmtShort(addDays(iso, 6))}{pw ? ` · plan week ${pw.week}${pw.deload ? " · deload" : ""}` : ""}</div>
+          <span className="small muted">{fmtShort(iso)} – {fmtShort(addDays(iso, 6))}{pw ? ` · plan week ${pw.week}${pw.deload ? ", deload" : ""}` : ""}</span>
         </div>
         <div className="hstack" style={{ gap: 6 }}>
           {offset !== 0 && <button type="button" className="chip" onClick={() => setOffset(0)}>This week</button>}
-          <button type="button" className="iconbtn sm" aria-label="Previous week" onClick={() => setOffset(offset - 1)}><ChevronLeft size={17} /></button>
-          <button type="button" className="iconbtn sm" aria-label="Next week" onClick={() => setOffset(offset + 1)}><ChevronRight size={17} /></button>
+          <button type="button" className="iconbtn sm" aria-label="Previous week" onClick={() => setOffset((n) => n - 1)}><ChevronLeft size={17} /></button>
+          <button type="button" className="iconbtn sm" aria-label="Next week" onClick={() => setOffset((n) => n + 1)}><ChevronRight size={17} /></button>
         </div>
       </div>
-      <div className="week-board">
-        {week.map((x) => {
-          const past = x.date < now;
-          const future = x.date > now;
-          const can = editable.includes(x.date);
-          const kind = TRAINING_KINDS[x.kind]?.name;
-          const rt = ROUTINES[x.routine.done] || ROUTINES[x.routine.planned];
-          // planned sessions only from the cut plan, like on Today
-          const plan = past || x.cardio.length || x.noCardio ? [] : slots.filter((s) => s.program && s.date === x.date && !cardio.skipped[s.key]);
-          const starts = plan.length ? timesFor(profile, training.plan, training.moves, slots, x.date, cardio.skipped).starts : {};
-          return (
-            <div key={x.date} className="wb-day" data-today={x.date === now ? "1" : undefined} data-on={x.date === selected ? "1" : undefined}>
-              <button type="button" className="wb-date" disabled={!can} title={can ? "Edit this day on the left" : undefined} onClick={() => onPick(x.date === now ? null : x.date)}>
-                <span>{fromISO(x.date).toLocaleDateString("en-GB", { weekday: "short" })}</span><b>{fromISO(x.date).getDate()}</b>
-              </button>
-              <Item to={`plan/training/${x.date}`} icon={Dumbbell} color="var(--train)" done={x.done} faded={!x.done && (past || !kind)}>{kind || (x.done ? "Training" : "Rest")}</Item>
-              {x.cardio.map((l) => (
-                <Item key={l.id} to={`plan/cardio/${x.date}`} icon={Flame} color="var(--cardio)" done sub={`${l.minutes} min`}>{l.quick ? l.note : CARDIO_TYPES[l.type]?.short || CARDIO_TYPES[l.type]?.name || "Cardio"}</Item>
-              ))}
-              {plan.map((s) => <Item key={s.key} to={`plan/cardio/${x.date}`} icon={Flame} color="var(--cardio)" sub={starts[s.key]}>{workoutById(s.workoutId)?.name}</Item>)}
-              {rt && <Item to={`routines/${rt.id}`} icon={Moon} color="var(--mobility)" done={!!x.routine.done} faded={past && !x.routine.done}>{rt.name}</Item>}
-              {!future && (
-                <span className="wb-foot">
-                  <Pill size={14} color={x.creatine ? "var(--money)" : "var(--line-strong)"} aria-label={x.creatine ? "Creatine taken" : "No creatine"} />
-                  <Utensils size={14} color={nutrition.foodLogged?.[x.date] ? "var(--good)" : "var(--line-strong)"} aria-label={nutrition.foodLogged?.[x.date] ? "Food logged" : "Food not logged"} />
-                  {x.weight != null && <span className="hstack" style={{ gap: 4 }}><Scale size={13} color="var(--food)" />{num(x.weight, 1)}</span>}
-                </span>
-              )}
-            </div>
-          );
+      <div className="week-board" ref={board} style={offset === 0 ? { "--cols": weekDays(iso).map((d) => (d === now ? "minmax(200px, 1.4fr)" : "minmax(136px, 1fr)")).join(" ") } : undefined}>
+        {weekDays(iso).map((d) => {
+          const t = timesFor(profile, training.plan, training.moves, slots, d, cardio.skipped);
+          return <DayCard key={d} date={d} slots={slots} canEdit={editable.includes(d)} deload={!!pw?.deload} times={{ starts: t.starts, gymStart: pw && d >= now ? t.gymStart : null }} />;
         })}
       </div>
     </section>
@@ -177,13 +145,21 @@ function PortionsCard() {
   );
 }
 
-export default function Hub({ selected, onPick }) {
+const greeting = () => {
+  const h = new Date().getHours();
+  return h < 5 ? "Late night" : h < 11 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+};
+
+export default function Hub() {
+  const [profile] = useProfile();
   return (
-    <div className="hub">
-      <WeekBoard selected={selected} onPick={onPick} />
+    <div className="hub area-home">
+      <PageHead eyebrow={fromISO(today()).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })} title={`${greeting()}${profile.name ? `, ${profile.name}` : ""}`} right={<SyncBadge />} />
+      <WeekBoard />
       <div className="hub-cols">
         <div className="stack hub-col"><WeightCard /><PlanCard /></div>
-        <div className="stack hub-col"><HabitsCard /><PortionsCard /></div>
+        <HabitsCard />
+        <PortionsCard />
       </div>
     </div>
   );
