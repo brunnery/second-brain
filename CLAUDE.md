@@ -12,4 +12,4 @@ Personal fitness + finance PWA ("Second Brain v2"). Single user, English UI, CHF
 - Keep files under ~400 lines; split when they grow.
 
 ## Before committing
-`npm test && npm run lint && npm run build` must pass. Pushing to `main` deploys to Netlify.
+`npm test && npm run lint && npm run build` must pass. Pushing to `main` deploys to Cloudflare Pages.

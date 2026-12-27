@@ -39,15 +39,15 @@ npm run build    # production build into dist/
 
 ## Deploy
 
-Push to `main` → Netlify builds automatically (`netlify.toml`). No environment variables needed:
+Push to `main` → Cloudflare Pages builds automatically (`npm run build`, output `dist`, `NODE_VERSION=22`; cache rules in `public/_headers`). No other environment variables needed:
 the Supabase URL and anon key are in `src/config.js` (the anon key is public by design; Row Level
 Security protects the data). Optional overrides: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`.
 
 ### One-time setup
 
-1. **Netlify** → your site `unique-mandazi-236276` → *Site configuration → Build & deploy → Link repository* → GitHub → `brunnery/second-brain`, branch `main`. Build command and publish dir come from `netlify.toml`.
+1. **Cloudflare** → *Workers & Pages → Create → Pages → Connect to Git* → `brunnery/second-brain`, branch `main`, build command `npm run build`, output `dist`, variable `NODE_VERSION=22`.
 2. **Supabase** → SQL Editor → run `supabase/schema.sql` (drops the old data, creates `app_state`).
-3. **Supabase → Authentication → URL Configuration**: Site URL = your Netlify URL.
+3. **Supabase → Authentication → URL Configuration**: Site URL = your Cloudflare Pages URL.
 4. In the app: *More → Cloud sync* → sign in on each device.
 5. *(optional)* Calendar feed: Edge Functions → new function `calendar` → paste `supabase/functions/calendar/index.ts` → deploy → disable **Verify JWT** → add secret `FEED_TOKEN`. Then *More → Calendar* builds the link.
 
