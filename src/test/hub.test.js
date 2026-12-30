@@ -7,6 +7,7 @@ import { overlaps, endOf } from "../features/week/engine/overlap.js";
 import { gradeStats, semLoad, semEcts, currentSemester } from "../features/uni/engine/uni.js";
 import { thuToSun, priceFromHtml, parsePrice, alertFor, flightWindows } from "../features/travel/engine/track.js";
 import { evalExpr, readMoneyDesk, currentPeriod } from "../features/money/engine/moneydesk.js";
+import { cityAt } from "../features/overview/engine/city.js";
 import { weekWeight, weightChange, weekTodos } from "../features/progress/engine/progress.js";
 
 const day = (patch = {}) => Array.from({ length: 24 }, (_, h) => ({ h, temp: 8, prob: 5, mm: 0, ...(patch[h] || {}) }));
@@ -120,5 +121,11 @@ describe("weekly progress", () => {
   it("open to-dos roll into the running week only", () => {
     const t = [{ id: 1, done: null }, { id: 2, done: "2026-12-29" }, { id: 3, done: "2026-12-22" }];
     expect(weekTodos(t, "2026-12-28", "2026-12-30").total).toBe(2); expect(weekTodos(t, "2026-12-21", "2026-12-30").total).toBe(1);
+  });
+});
+
+describe("city picture", () => {
+  it("finds the drawn city, otherwise none", () => {
+    expect(cityAt({ lat: 47.45, lon: 8.56 })).toBe("zurich"); expect(cityAt({ lat: 51.47, lon: -0.45 })).toBe("london"); expect(cityAt({ lat: 55.68, lon: 12.57 })).toBe(null);
   });
 });

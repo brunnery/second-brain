@@ -1,6 +1,9 @@
 /* Start page picture: lake and mountains drawn from the real time of day and forecast.
    The motorbike is on the road when today's verdict is yes, otherwise it stays parked under the roof. */
+import { Zurich, London, Mountains } from "./Backdrops.jsx";
 const SKY = { night: ["--sky-night-1", "--sky-night-2"], dawn: ["--sky-dawn-1", "--sky-dawn-2"], day: ["--sky-day-1", "--sky-day-2"], dusk: ["--sky-dusk-1", "--sky-dusk-2"], grey: ["--sky-grey-1", "--sky-grey-2"] };
+const BACKDROPS = { zurich: Zurich, london: London };
+const CITY_NAMES = { zurich: "Zürich", london: "London" };
 export const phaseOf = (h) => (h < 6 || h >= 20 ? "night" : h < 9 ? "dawn" : h < 16 ? "day" : "dusk");
 const dots = (n, w, h, seed = 7) => Array.from({ length: n }, (_, i) => [((i * 97 + seed * 31) % 1000) / 1000 * w, ((i * 57 + seed * 13) % 1000) / 1000 * h]);
 
@@ -22,12 +25,13 @@ const Rider = ({ x, y, s }) => (
   </g>
 );
 
-export default function Scene({ hour, temp, wet, ride }) {
+export default function Scene({ hour, temp, wet, ride, city = "zurich" }) {
   const phase = phaseOf(hour), snow = wet && temp != null && temp <= 1;
+  const Backdrop = BACKDROPS[city] || Mountains;
   const [a, b] = SKY[wet && phase !== "night" ? "grey" : phase];
   const t = Math.min(1, Math.max(0, (hour - 6) / 14)), sx = 800 + t * 540, sy = 170 - Math.sin(t * Math.PI) * 110;
   return (
-    <svg className="scene" viewBox="0 0 1440 340" preserveAspectRatio="xMaxYMax slice" role="img" aria-label={`${wet ? (snow ? "Snow" : "Rain") : "Dry"}, ${phase}. ${ride ? "The motorbike is on the road." : "The motorbike stays parked."}`}>
+    <svg className="scene" viewBox="0 0 1440 340" preserveAspectRatio="xMaxYMax slice" role="img" aria-label={`${CITY_NAMES[city] || "Mountains"}. ${wet ? (snow ? "Snow" : "Rain") : "Dry"}, ${phase}. ${ride ? "The motorbike is on the road." : "The motorbike stays parked."}`}>
       <defs>
         <linearGradient id="sky" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor={`var(${a})`} /><stop offset="1" stopColor={`var(${b})`} /></linearGradient>
         <linearGradient id="lake" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor={`var(${b})`} stopOpacity=".75" /><stop offset="1" stopColor="var(--scene-lake)" /></linearGradient>
@@ -35,14 +39,11 @@ export default function Scene({ hour, temp, wet, ride }) {
       <rect width="1440" height="340" fill="url(#sky)" />
       {phase === "night" && !wet && dots(60, 1440, 170).map(([x, y], i) => <circle key={i} cx={x} cy={y} r={i % 5 ? 1 : 1.8} fill="var(--text)" opacity={0.35 + (i % 4) / 7} />)}
       {!wet && (phase === "night" ? <g><circle cx="1130" cy="72" r="26" fill="var(--text)" /><circle cx="1119" cy="65" r="23" fill={`var(${a})`} /></g> : <><circle cx={sx} cy={sy} r="62" fill="var(--food)" opacity=".18" /><circle cx={sx} cy={sy} r="32" fill="var(--food)" /></>)}
-      {/* far range with snow caps */}
-      <path d="M380 236 L520 150 L596 188 L716 92 L806 164 L872 128 L984 62 L1092 158 L1168 118 L1290 190 L1360 158 L1440 200 V250 H380 Z" fill="var(--scene-far)" />
-      <path d="M716 92 L750 120 L728 126 L716 116 L700 130 L680 121 Z M984 62 L1027 101 L1004 104 L988 92 L966 112 L936 99 Z M1168 118 L1194 133 L1172 138 L1148 129 Z M520 150 L540 161 L520 166 L504 160 Z" fill="var(--text)" opacity=".85" />
-      <path d="M0 250 L160 186 L300 226 L440 190 L600 236 L780 196 L940 238 L1110 188 L1270 232 L1440 196 V262 H0 Z" fill="var(--scene-mid)" />
+      <Backdrop night={phase === "night"} />
       {/* lake with light on the water */}
       <rect y="246" width="1440" height="60" fill="url(#lake)" />
       {dots(16, 1300, 40, 3).map(([x, y], i) => <path key={i} d={`M${x + 60} ${256 + y} h${26 + (i % 4) * 14}`} stroke="var(--text)" strokeWidth="1.5" opacity=".18" />)}
-      <g fill="var(--text)" opacity=".9"><path d="M640 262 L640 226 L664 260 Z" /><path d="M630 266 H672 L664 273 H638 Z" /></g>
+      {city !== "london" && <g fill="var(--text)" opacity=".9"><path d="M640 262 L640 226 L664 260 Z" /><path d="M630 266 H672 L664 273 H638 Z" /></g>}
       {/* shore, trees, road */}
       <path d="M0 296 C260 276 520 300 760 290 S1230 272 1440 288 V340 H0 Z" fill="var(--scene-near)" />
       {[70, 118, 158, 818, 856, 1330, 1372, 1404].map((x, i) => <path key={x} d={`M${x} ${246 - (i % 3) * 10} l15 48 h-30 Z`} fill="var(--scene-tree)" />)}

@@ -1,9 +1,11 @@
 /* Laptop start page: one look at every tab. The detailed day cards moved to "Day plan". */
 import { useEffect, useState } from "react";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, MapPin } from "lucide-react";
 import Scene from "./Scene.jsx";
 import { useNow } from "./useNow.js";
-import { Check, Ring } from "../../components/ui.jsx";
+import { useCity } from "./useCity.js";
+import { CITIES } from "./engine/city.js";
+import { Check, Ring, Sheet, Chips, toast } from "../../components/ui.jsx";
 import { Sparkline } from "../../components/charts.jsx";
 import { SyncBadge } from "../settings/SyncPanel.jsx";
 import { useProfile } from "../profile/store.js";
@@ -47,21 +49,30 @@ const Tile = ({ to, title, area, span, right, children }) => (
 const Hint = ({ children }) => <p className="ov-hint">{children}</p>;
 
 function Hero({ now, hour, profile, wx }) {
-  const hours = wx.days[now] || [];
-  const r = rideDay(hours), cur = hours.find((x) => x.h === hour);
+  const { city, mode, choose } = useCity();
+  const [pick, setPick] = useState(false);
+  const away = city !== "zurich" && CITIES[city] ? CITIES[city] : null;
+  const local = useWeather(away);
+  const r = rideDay(wx.days[now] || []);
+  // the picture and the big temperature show the city you are in; the bike verdict stays with your commute
+  const cur = ((away ? local : wx).days[now] || []).find((x) => x.h === hour);
   const hello = hour < 5 ? "Late night" : hour < 11 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
   return (
     <section className="ov-hero">
-      <Scene hour={hour} temp={cur?.temp} wet={(cur?.mm || 0) >= 0.1} ride={r.ok === true} />
+      <Scene hour={hour} temp={cur?.temp} wet={(cur?.mm || 0) >= 0.1} ride={r.ok === true} city={city} />
       <div className="ov-hero-text">
         <div className="eyebrow">{fromISO(now).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}</div>
         <h1>{hello}{profile.name ? `, ${profile.name}` : ""}</h1>
         <button type="button" onClick={() => go("weather")}>
           {cur && <b>{deg(cur.temp)}</b>}
-          <span>{r.ok == null ? "No forecast yet" : r.ok ? (r.ice ? "Bike day, but watch for ice" : "Bike day") : "Leave the bike at home"}<small>{r.ok === false ? r.why : r.ok ? `${deg(r.parts[0].minTemp)} in the morning, ${deg(r.parts[1].minTemp)} in the evening, dry` : wx.place.name}</small></span>
+          <span>{away ? away.name : r.ok == null ? "No forecast yet" : r.ok ? (r.ice ? "Bike day, but watch for ice" : "Bike day") : "Leave the bike at home"}<small>{away ? `Bike at home in ${wx.place.name}: ${r.ok == null ? "no forecast" : r.ok ? "yes" : "no"}` : r.ok === false ? r.why : r.ok ? `${deg(r.parts[0].minTemp)} in the morning, ${deg(r.parts[1].minTemp)} in the evening, dry` : wx.place.name}</small></span>
         </button>
       </div>
-      <div className="ov-sync"><SyncBadge /></div>
+      <div className="ov-sync"><button type="button" className="chip" onClick={() => setPick(true)}><MapPin size={14} /> {CITIES[city]?.name || "Mountains"}</button><SyncBadge /></div>
+      {pick && <Sheet title="Picture" onClose={() => setPick(false)}><div className="stack">
+        <Chips value={mode} onChange={async (m) => { const err = await choose(m); if (err) toast(err); else setPick(false); }} options={[["auto", "Where I am"], ...Object.entries(CITIES).map(([k, c]) => [k, c.name])]} />
+        <div className="small muted">“Where I am” asks for this laptop's location. Only the city's name is kept, on this device. In places without their own drawing you see the mountains.</div>
+      </div></Sheet>}
     </section>
   );
 }
