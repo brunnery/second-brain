@@ -1,11 +1,11 @@
 /* ================================================================
    CLOUD SYNC — Supabase (plain fetch, no SDK)
    One row per user in `app_state` holding all synced stores as JSON.
-   localStorage stays the source of truth; the cloud is a mirror.
+   Changes are tracked per store, so devices merge instead of overwriting each other.
    ================================================================ */
 import { useSyncExternalStore } from "react";
 import { SUPABASE_URL, SUPABASE_ANON_KEY, SCHEMA_VERSION } from "../config.js";
-import { collectAll, replaceAll, getMeta, setMeta, onAnyChange } from "./storage.js";
+import { collectAll, replaceAll, getMeta, setMeta, dirtyKeys, clearDirty, onAnyChange } from "./storage.js";
 
 export const syncConfigured = () => Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
 
@@ -16,14 +16,14 @@ const setStatus = (patch) => { status = { ...status, ...patch }; subs.forEach((f
 export const useSyncStatus = () =>
   useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f); }, () => status);
 
-/* ---------- pure decision (unit-tested) ---------- */
-export function decideSync(localTs, remoteTs) {
-  const l = localTs ? Date.parse(localTs) : 0;
-  const r = remoteTs ? Date.parse(remoteTs) : 0;
-  if (!r && !l) return "none";
-  if (r > l) return "pull";
-  if (l > r) return "push";
-  return "insync";
+/* ---------- pure decision (unit-tested) ----------
+   Merged store by store: a device only overwrites what was really changed on it.
+   base = version of the cloud copy this device saw last. */
+export function planSync({ dirty = {}, base = null, remoteTs = null }) {
+  const edits = Object.keys(dirty).length > 0;
+  if (!remoteTs) return { pull: false, push: true };
+  const others = !base || Date.parse(base) !== Date.parse(remoteTs); // another device wrote since
+  return { pull: others, push: edits };
 }
 
 /* ---------- auth ---------- */
@@ -84,15 +84,17 @@ async function fetchRemote(token) {
   return rows[0] || null;
 }
 
-async function pushRemote(token) {
+async function pushRemote(token, remoteData) {
   const s = session();
-  const updated_at = getMeta().updatedAt || new Date().toISOString();
+  const updated_at = new Date().toISOString();
   const res = await fetch(`${SUPABASE_URL}/rest/v1/app_state?on_conflict=user_id`, {
     method: "POST",
     headers: { ...headers(token), Prefer: "resolution=merge-duplicates,return=minimal" },
-    body: JSON.stringify({ user_id: s.user_id, data: collectAll(), schema_version: SCHEMA_VERSION, updated_at }),
+    // stores this app version does not know yet stay in the cloud
+    body: JSON.stringify({ user_id: s.user_id, data: { ...remoteData, ...collectAll() }, schema_version: SCHEMA_VERSION, updated_at }),
   });
   if (!res.ok) throw new Error(`Push failed (${res.status})`);
+  return updated_at;
 }
 
 let running = null;
@@ -104,17 +106,17 @@ export async function syncNow({ preferRemote = false } = {}) {
     try {
       const token = await validToken();
       const remote = await fetchRemote(token);
-      const decision = preferRemote && remote ? "pull" : decideSync(getMeta().updatedAt, remote?.updated_at);
-      if (decision === "pull") {
-        replaceAll(remote.data || {});
-        setMeta({ updatedAt: remote.updated_at });
-      } else if (decision === "push" || (decision === "none" && !remote)) {
-        await pushRemote(token);
-      }
+      const sent = preferRemote && remote ? {} : dirtyKeys();
+      const plan = planSync({ dirty: sent, base: preferRemote ? null : getMeta().base, remoteTs: remote?.updated_at });
+      if (plan.pull) replaceAll(remote.data || {}, sent);
+      let base = remote?.updated_at;
+      if (plan.push) base = await pushRemote(token, remote?.data);
+      if (preferRemote && remote) setMeta({ dirty: {} }); else clearDirty(sent);
+      setMeta({ base, updatedAt: base });
       const lastSync = new Date().toISOString();
       setMeta({ lastSync });
       setStatus({ state: "ok", lastSync, error: null });
-      return decision;
+      return plan.push ? "push" : plan.pull ? "pull" : "insync";
     } catch (e) {
       setStatus({ state: navigator.onLine ? "error" : "offline", error: e.message });
       return "error";

@@ -10,7 +10,7 @@ import { FOODS } from "../features/nutrition/data/foods.js";
 import { ROUTINES, routineSteps, routineMinutes, assignDay, swapDays } from "../features/routines/programs.js";
 import { PORTIONS } from "../features/today/portions.js";
 import { addDays, weekStart } from "../lib/dates.js";
-import { decideSync } from "../lib/sync.js";
+import { planSync } from "../lib/sync.js";
 
 const profile = { goal: "leanBulk", phase: "hypertrophy", daysPerWeek: 6, sessionMin: 75, backCare: true, equipment: "gym" };
 
@@ -177,10 +177,13 @@ describe("nutrition", () => {
 });
 
 describe("routines + sync + dates", () => {
-  it("decideSync", () => {
-    expect(decideSync("2026-01-02T00:00:00Z", "2026-01-01T00:00:00Z")).toBe("push");
-    expect(decideSync("2026-01-01T00:00:00Z", "2026-01-02T00:00:00Z")).toBe("pull");
-    expect(decideSync(null, null)).toBe("none");
+  it("sync merges per store: only edited stores are pushed over a newer cloud copy", () => {
+    const T1 = "2026-12-30T10:00:00Z", T2 = "2026-12-30T11:00:00+00:00";
+    expect(planSync({ remoteTs: null })).toEqual({ pull: false, push: true });
+    expect(planSync({ base: T1, remoteTs: T1 })).toEqual({ pull: false, push: false });
+    expect(planSync({ base: T1, remoteTs: T2 })).toEqual({ pull: true, push: false });
+    expect(planSync({ dirty: { feed: 1 }, base: T1, remoteTs: T2 })).toEqual({ pull: true, push: true });
+    expect(planSync({ dirty: { feed: 1 }, base: T2, remoteTs: "2026-12-30T11:00:00Z" })).toEqual({ pull: false, push: true });
   });
   it("weekStart is Monday", () => expect(weekStart("2026-10-18")).toBe("2026-10-12"));
 });

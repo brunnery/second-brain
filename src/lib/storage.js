@@ -62,7 +62,7 @@ export function setState(key, next, { silent = false } = {}) {
   lsSet(key, value);
   (listeners.get(key) || []).forEach((fn) => fn());
   if (!silent && defaults.has(key)) {
-    setMeta({ updatedAt: new Date().toISOString() });
+    markDirty([key]);
     changeHooks.forEach((fn) => fn(key));
   }
 }
@@ -96,13 +96,32 @@ export const onAnyChange = (fn) => {
 export const getMeta = () => lsGet("meta") || {};
 export const setMeta = (patch) => lsSet("meta", { ...getMeta(), ...patch });
 
+/* Which stores were changed here since the last sync: { key: time }. Sync merges store by store with it. */
+let stamp = 0;
+export function markDirty(keys) {
+  stamp = Math.max(stamp + 1, Date.now()); // unique, so an edit made during a sync is recognised
+  setMeta({ updatedAt: new Date().toISOString(), dirty: { ...dirtyKeys(), ...Object.fromEntries(keys.map((k) => [k, stamp])) } });
+}
+export function dirtyKeys() {
+  const m = getMeta();
+  if (m.dirty) return m.dirty;
+  // first start after the update: older versions only knew "changed after the last sync"
+  const unsynced = m.updatedAt && Date.parse(m.updatedAt) > Date.parse(m.lastSync || 0);
+  return unsynced ? Object.fromEntries(syncedKeys().map((k) => [k, 1])) : {};
+}
+/** Forget the edits that were just uploaded, keep newer ones. */
+export function clearDirty(sent) {
+  const now = dirtyKeys();
+  setMeta({ dirty: Object.fromEntries(Object.entries(now).filter(([k, t]) => sent[k] !== t)) });
+}
+
 /* ---------- bulk helpers for sync + backup ---------- */
 export const collectAll = () =>
   Object.fromEntries(syncedKeys().map((k) => [k, getState(k)]));
 
-export function replaceAll(data) {
+export function replaceAll(data, keep = {}) {
   syncedKeys().forEach((k) => {
-    if (data[k] === undefined) return;
+    if (data[k] === undefined || keep[k]) return; // keep = stores with local edits
     const base = defaults.get(k)();
     // merge with defaults so data from an older app version gets new fields
     const value = base && typeof base === "object" && !Array.isArray(base) && data[k] && typeof data[k] === "object"
@@ -117,7 +136,7 @@ export function resetAll() {
     cache.delete(k);
     setState(k, defaults.get(k)(), { silent: true });
   });
-  setMeta({ updatedAt: new Date().toISOString() });
+  markDirty(syncedKeys());
   changeHooks.forEach((fn) => fn("*"));
 }
 

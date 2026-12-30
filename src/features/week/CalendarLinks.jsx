@@ -1,6 +1,6 @@
 /* Paste the read-only links of the three calendars. They are stored in their own locked table, not in the synced app data. */
 import { useEffect, useState } from "react";
-import { Check, Link2, Plus, Trash2 } from "lucide-react";
+import { Check, Plus, Trash2 } from "lucide-react";
 import { Sheet, Field, Note, toast } from "../../components/ui.jsx";
 import { table, calendarOwner, signedIn } from "../../lib/cloud.js";
 import { PERSONAL_SLOTS, SOURCES, sourceOf, slotName } from "./useWeek.js";
@@ -34,7 +34,7 @@ export default function CalendarLinks({ onClose, onSaved }) {
     try { await table(`calendar_sources?slot=eq.${slot}`, { method: "DELETE" }); setSaved((s) => s.filter((x) => x !== slot)); onSaved(); } catch (e) { toast(e.message); }
   };
   return (
-    <Sheet title="Connect calendars" onClose={onClose}>
+    <Sheet title="Connect calendars" onClose={() => { if (!Object.values(draft).some((x) => x?.trim()) || window.confirm("A pasted link is not saved yet. Close anyway?")) onClose(); }}>
       <div className="stack">
         {!signedIn() && <Note color="var(--warn)">Sign in first: <button className="card-link" onClick={() => { onClose(); go("more/sync"); }}><u>Cloud sync</u></button></Note>}
         <div className="small muted">Read only. Anyone who has such a link can see that calendar, so paste it only here.</div>
@@ -42,7 +42,7 @@ export default function CalendarLinks({ onClose, onSaved }) {
           <div key={slot} className="stack-sm"><Field label={<span className="hstack" style={{ gap: 6 }}><i className="src-dot" style={{ "--c": SOURCES[sourceOf(slot)].color }} />{slotName(slot)}{saved.includes(slot) && <span className="good hstack" style={{ gap: 3 }}><Check size={13} /> connected</span>}</span>} hint={HOW[slot] /* the extra personal fields need no second explanation */}>
             <div className="hstack">
               <input className="input grow" type="url" autoComplete="off" placeholder={saved.includes(slot) ? "Paste a new link to replace it" : "https://… or webcal://…"} value={draft[slot] || ""} onChange={(e) => setDraft((d) => ({ ...d, [slot]: e.target.value }))} aria-label={`${slotName(slot)} link`} />
-              {draft[slot] ? <button className="iconbtn" aria-label={`Save ${slot}`} onClick={() => save(slot)}><Link2 size={17} /></button>
+              {draft[slot] ? <button className="btn primary" onClick={() => save(slot)}>Save</button>
                 : saved.includes(slot) && <button className="iconbtn" aria-label={`Disconnect ${slot}`} onClick={() => remove(slot)}><Trash2 size={16} /></button>}
             </div>
           </Field>

@@ -1,4 +1,4 @@
-import { collectAll, replaceAll, syncedKeys, setMeta } from "./storage.js";
+import { collectAll, replaceAll, syncedKeys, markDirty } from "./storage.js";
 import { SCHEMA_VERSION } from "../config.js";
 import { today } from "./dates.js";
 
@@ -35,6 +35,6 @@ export async function importBackup(file) {
   const v = validateBackup(json);
   if (!v.ok) return v;
   replaceAll(v.data);
-  setMeta({ updatedAt: new Date().toISOString() });
+  markDirty(v.found);
   return v;
 }
