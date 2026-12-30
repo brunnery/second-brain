@@ -6,7 +6,7 @@ import { useLocal } from "../../lib/storage.js";
 import { useTodos, useUni } from "../hubStores.js";
 import { useWeather } from "../weather/useWeather.js";
 import { rideDay } from "../weather/engine/ride.js";
-import { useWeekEvents, SOURCES, CALENDARS } from "./useWeek.js";
+import { useWeekEvents, SOURCES, CALENDARS, sourceOf, slotName } from "./useWeek.js";
 import { overlaps } from "./engine/overlap.js";
 import CalendarLinks from "./CalendarLinks.jsx";
 import { today, addDays, weekStart, weekDays, fromISO, fmtShort, daysBetween, isoWeek } from "../../lib/dates.js";
@@ -36,7 +36,7 @@ export default function WeekPage() {
   const exams = uni.semesters.flatMap((s) => s.courses || []).filter((c) => c.exam >= now && daysBetween(now, c.exam) <= 42).sort((a, b) => (a.exam < b.exam ? -1 : 1));
   const open = todos.items.filter((t) => !t.done).length;
   const broken = sources.filter((s) => !s.ok);
-  const missing = CALENDARS.filter((c) => !sources.some((s) => s.slot === c));
+  const missing = CALENDARS.filter((c) => !sources.some((s) => sourceOf(s.slot) === c));
 
   return (
     <div className="stack area-money week-page">
@@ -62,7 +62,7 @@ export default function WeekPage() {
         <button type="button" className="chip" onClick={() => setLinks(true)}><Link2 size={14} /> Connect</button>
       </div>
       {error && <Note icon={TriangleAlert} color="var(--warn)">{error}</Note>}
-      {broken.map((s) => <Note key={s.slot} icon={TriangleAlert} color="var(--warn)"><b>{SOURCES[s.slot].name}:</b> {s.error}</Note>)}
+      {broken.map((s) => <Note key={s.slot} icon={TriangleAlert} color="var(--warn)"><b>{slotName(s.slot)}:</b> {s.error}</Note>)}
       {!error && missing.length > 0 && <button type="button" className="card tight small muted" style={{ textAlign: "left" }} onClick={() => setLinks(true)}>Not connected yet: <b style={{ color: "var(--text)" }}>{missing.map((m) => SOURCES[m].name).join(", ")}</b>. Tap to add the calendar link.</button>}
 
       <div className="week-grid">

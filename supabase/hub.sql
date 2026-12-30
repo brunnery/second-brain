@@ -2,7 +2,7 @@
 -- Calendar links are secrets (whoever has one can read that calendar): own-row access only, never in app_state or the repo.
 create table if not exists public.calendar_sources (
   user_id uuid not null references auth.users(id) on delete cascade,
-  slot text not null check (slot in ('personal','uni','work')),
+  slot text not null check (slot in ('personal','personal2','personal3','personal4','uni','work')),
   url text not null check (url like 'https://%'),
   updated_at timestamptz not null default now(),
   primary key (user_id, slot)
