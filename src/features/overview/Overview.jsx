@@ -1,5 +1,5 @@
 /* Laptop start page: one look at every tab. The detailed day cards moved to "Day plan". */
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { ChevronRight } from "lucide-react";
 import Scene from "./Scene.jsx";
 import { useNow } from "./useNow.js";
@@ -10,6 +10,16 @@ import { useProfile } from "../profile/store.js";
 import { useBody } from "../body/store.js";
 import { useDay } from "../today/useDay.js";
 import { useRoutineToday } from "../routines/RoutinesView.jsx";
+import { useTraining } from "../training/store.js";
+import { useCardio } from "../cardio/store.js";
+import { CardioLogSheet } from "../cardio/CardioView.jsx";
+import { WeightSheet } from "../body/BodyView.jsx";
+import { workoutById } from "../cardio/data/cardio.js";
+import { programWeek } from "../cardio/engine/program.js";
+import { guideFor, sessionLines } from "../training/engine/guide.js";
+import { dayForDate } from "../training/engine/plan.js";
+import { routineMinutes } from "../routines/programs.js";
+import { useCardioWeek, timesFor } from "../coach.js";
 import { TRAINING_KINDS } from "../training/engine/kinds.js";
 import { foodDay, foodPhase } from "../nutrition/engine/foodWeek.js";
 import { movingAverage } from "../nutrition/engine/nutrition.js";
@@ -56,40 +66,68 @@ function Hero({ now, hour, profile, wx }) {
   );
 }
 
-function TodayTile({ now, clock, events }) {
+/* daily ticks, right under the picture */
+function Ticks({ now }) {
   const x = useDay(now), rt = useRoutineToday(now);
-  const list = events.filter((e) => e.date === now);
+  const [sheet, setSheet] = useState(null);
   const name = x.noTraining ? "No training" : TRAINING_KINDS[x.kind]?.name || x.day?.name;
-  const cardio = x.logs.length > 0 || x.noCardio;
   const ticks = [
     [name || "Rest day", x.trained || x.noTraining, x.toggleTrained, "var(--train)"],
-    ["Cardio", cardio, () => go("days"), "var(--cardio)"],
+    ["Cardio", x.logs.length > 0 || x.noCardio, () => (x.noCardio ? x.setNoCardio(false) : setSheet("cardio")), "var(--cardio)"],
     ...(rt.routine ? [[rt.routine.name, rt.done, rt.toggle, "var(--mobility)"]] : []),
     ["Creatine", x.creatine, x.toggleCreatine, "var(--money)"], ["Food logged", x.foodLogged, x.toggleFood, "var(--good)"],
-    ["Weight", x.kg != null, () => go("more/body"), "var(--food)"],
+    ["Weight", x.kg != null, () => setSheet("weight"), "var(--food)"],
   ];
   return (
-    <Tile to="days" title="Today" area="home" span={5} right={`${ticks.filter((t) => t[1]).length} of ${ticks.length} ticked`}>
-      <div className="ov-ticks">{ticks.map(([label, on, fn, color]) => <div key={label} style={{ "--accent": color }}><Check on={!!on} label={label} onClick={fn} /><span>{label}</span></div>)}</div>
-      {list.length ? <ul className="ov-list">{list.slice(0, 7).map((e) => <li key={e.key} data-past={e.end && e.end <= clock ? "1" : undefined}><i className="src-dot" style={{ "--c": SOURCES[e.source].color }} /><span className="ov-when">{e.start || (e.source === "study" ? "Study" : "All day")}</span><span className="truncate">{e.title}</span></li>)}{list.length > 7 && <li className="muted">and {list.length - 7} more</li>}</ul> : <Hint>Nothing in the calendar today.</Hint>}
+    <section className="ov-ticks" aria-label="Today's ticks">
+      {ticks.map(([label, on, fn, color]) => <div key={label} style={{ "--accent": color }}><Check on={!!on} label={label} onClick={fn} /><span>{label}{label === "Weight" && x.kg != null && <b> {num(x.kg, 1)}</b>}</span></div>)}
+      <span className="muted">{ticks.filter((t) => t[1]).length} of {ticks.length}</span>
+      {sheet === "cardio" && <CardioLogSheet initial={{ date: now }} onClose={() => setSheet(null)} />}
+      {sheet === "weight" && <WeightSheet date={now} onClose={() => setSheet(null)} />}
+    </section>
+  );
+}
+
+/* today's session, cardio and evening routine; on free days what comes next */
+function TrainingTile({ now, profile }) {
+  const x = useDay(now), rt = useRoutineToday(now);
+  const [training] = useTraining();
+  const [cardio] = useCardio();
+  const slots = useCardioWeek(now);
+  const pw = profile.cardioMode === "program" ? programWeek(now, profile.programStart || undefined) : null;
+  const entry = training.guide?.[now];
+  const session = guideFor({ kind: x.kind, dayKey: x.day?.key, variant: entry?.key?.startsWith(x.kind) ? entry.key.slice(-1) : undefined });
+  const slot = slots.find((s) => s.program && s.date === now && !cardio.skipped[s.key]);
+  const w = slot && !x.noCardio ? workoutById(slot.workoutId) : null;
+  const t = timesFor(profile, training.plan, training.moves, slots, now, cardio.skipped);
+  const next = session ? null : Array.from({ length: 10 }, (_, i) => addDays(now, i + 1)).map((d) => ({ d, day: dayForDate(training.plan, d, training.moves) })).find((n) => n.day && (training.kinds || {})[n.d] !== "none");
+  return (
+    <Tile to={`plan/training/${now}`} title="Training today" area="train" span={4} right={session && pw ? t.gymStart : null}>
+      {session ? <div><div className="h3 accent">{session.name}</div><div className="small muted">{session.focus}</div>
+        <ul className="ov-sets">{session.blocks.filter((b) => b.lines).map((b, i) => <li key={i}><span>{b.title}</span><span className="muted">{sessionLines(b, !!pw?.deload).map((l) => `${l.sets} × ${l.reps}`).join(", ")}</span></li>)}</ul></div>
+        : <div><div className="h3">{x.trained ? "Training done" : "No training today"}</div>{next && <div className="small muted">Next: {next.day.name}, {fromISO(next.d).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}</div>}</div>}
+      {w && <div className="ov-part area-cardio"><button type="button" className="card-link h3 accent" onClick={() => go(`plan/cardio/${now}`)}>{w.name}</button><div className="small muted">{t.starts[slot.key] ? `${t.starts[slot.key]}, ` : ""}about {w.minutes} min. {w.how.split("\n")[0].replace("Structure: ", "")}</div></div>}
+      {rt.routine && <div className="ov-part area-mobility"><button type="button" className="card-link h3 accent" onClick={() => go(`routines/${rt.routine.id}`)}>{rt.routine.name}</button><div className="small muted">Tonight at {profile.routineTime}, {Math.round(routineMinutes(rt.routine))} min</div></div>}
     </Tile>
   );
 }
 
-function WeekTile({ now, events, wx, exams }) {
+function WeekTile({ now, clock, events, wx, exams }) {
   const days = Array.from({ length: 7 }, (_, i) => addDays(now, i));
   const timed = (d) => events.filter((e) => e.date === d);
+  const todays = timed(now).filter((e) => e.source !== "training"); // training has its own box
   const max = Math.max(4, ...days.map((d) => timed(d).length));
   return (
-    <Tile to="week" title="Next 7 days" area="money" span={7} right={`${days.reduce((a, d) => a + timed(d).length, 0)} entries`}>
+    <Tile to="week" title="Next 7 days" area="money" span={4} right={`${days.reduce((a, d) => a + timed(d).length, 0)} entries`}>
       <div className="ov-week">{days.map((d) => {
         const l = timed(d), r = wx.days[d] ? rideDay(wx.days[d]) : null, ex = exams.find((c) => c.exam === d);
         return <div key={d} data-today={d === now ? "1" : undefined}>
           <span className="ov-stack" role="img" aria-label={`${l.length} entries`}>{Object.keys(SOURCES).map((s) => { const n = l.filter((e) => e.source === s).length; return n ? <i key={s} title={`${SOURCES[s].name}: ${n}`} style={{ height: `${(n / max) * 100}%`, background: SOURCES[s].color }} /> : null; })}</span>
           <b>{wd(d)}</b><span className="xs muted">{fromISO(d).getDate()}</span>
-          <span className="xs" style={{ color: !r || r.ok == null ? "var(--faint)" : r.ok ? "var(--good)" : "var(--bad)" }}>{!r || r.ok == null ? "–" : r.ok ? "Bike" : "No bike"}</span>
+          <span className="xs" style={{ color: !r || r.ok == null ? "var(--faint)" : r.ok ? "var(--good)" : "var(--bad)" }}>{!r || r.ok == null ? "–" : r.ok ? "Bike" : "No"}</span>
           {ex && <span className="xs warn">{ex.name}</span>}
         </div>; })}</div>
+      {todays.length > 0 && <ul className="ov-list">{todays.slice(0, 4).map((e) => <li key={e.key} data-past={e.end && e.end <= clock ? "1" : undefined}><i className="src-dot" style={{ "--c": SOURCES[e.source].color }} /><span className="ov-when">{e.start || (e.source === "study" ? "Study" : "All day")}</span><span className="truncate">{e.title}</span></li>)}{todays.length > 4 && <li className="muted">and {todays.length - 4} more today</li>}</ul>}
       <div className="ov-legend">{Object.values(SOURCES).map((s) => <span key={s.name}><i className="src-dot" style={{ "--c": s.color }} /> {s.name}</span>)}</div>
     </Tile>
   );
@@ -141,7 +179,7 @@ function TravelTile() {
   const { of } = useWatch("flight");
   const list = travel.destinations.map((d) => ({ ...d, trip: of(d.id).latest?.data?.trips?.[0] })).sort((a, b) => (a.trip?.price ?? 1e9) - (b.trip?.price ?? 1e9));
   return (
-    <Tile to="travel" title="Travel" area="money" span={5} right="Thursday to Sunday">
+    <Tile to="travel" title="Travel" area="money" span={6} right="Thursday to Sunday">
       {list.length ? <ul className="ov-rows">{list.slice(0, 4).map((d) => <li key={d.id}><b>{d.name}</b><span className="muted">{d.trip ? `${fmtShort(d.trip.out)} – ${fmtShort(d.trip.back)}` : "not checked yet"}</span><b>{d.trip ? `CHF ${d.trip.price}` : ""}</b></li>)}</ul> : <Hint>Add places you want to see.</Hint>}
     </Tile>
   );
@@ -151,7 +189,7 @@ function BuyTile() {
   const { of } = useWatch("price");
   const list = buy.items.filter((i) => !i.bought).map((i) => { const p = [...of(i.id).points, ...(i.manual || [])].sort((a, b) => (a.date < b.date ? -1 : 1)); const n = p[p.length - 1]?.price; return { ...i, now: n, low: p.length > 1 && n === Math.min(...p.map((x) => x.price)) && p.some((x) => x.price > n) }; });
   return (
-    <Tile to="buy" title="To buy" area="food" span={4} right={list.length ? `${list.length} on the list` : null}>
+    <Tile to="buy" title="To buy" area="food" span={6} right={list.length ? `${list.length} on the list` : null}>
       {list.length ? <ul className="ov-rows">{list.slice(0, 4).map((i) => <li key={i.id}><b className="truncate">{i.name}</b><span className="good">{i.low ? "lowest" : ""}</span><b>{i.now ? `CHF ${num(i.now, i.now % 1 ? 2 : 0)}` : "–"}</b></li>)}</ul> : <Hint>Your wish list is empty.</Hint>}
     </Tile>
   );
@@ -159,8 +197,9 @@ function BuyTile() {
 function FoodTile({ now, profile }) {
   const f = foodDay(now, foodPhase(profile));
   return (
-    <Tile to={`plan/food/${now}`} title="Food" area="food" span={3} right={`${f.protein} g protein`}>
-      <ul className="ov-food">{f.eat.slice(0, 5).map((m, i) => <li key={i}><span className="muted">{m.when}</span> {m.name}</li>)}</ul>
+    <Tile to={`plan/food/${now}`} title="Eat today" area="food" span={4} right={`about ${f.protein} g protein`}>
+      <ul className="ov-food">{f.eat.map((m, i) => <li key={i}><span className="muted">{m.when}</span><span><b>{m.name}</b><small>{m.amount}</small></span></li>)}</ul>
+      {f.prep.length > 0 && <div className="ov-part"><div className="h3 accent">{f.cook ? "Cook today" : "Prepare tonight"}</div><div className="small muted">{f.prep.map((p) => p.name).join(", ")}</div></div>}
     </Tile>
   );
 }
@@ -177,15 +216,16 @@ export default function Overview() {
   return (
     <div className="overview area-home">
       <Hero now={now} hour={hour} profile={profile} wx={wx} />
+      <Ticks now={now} />
       <div className="ov-grid">
-        <TodayTile now={now} clock={clock} events={events} />
-        <WeekTile now={now} events={events} wx={wx} exams={exams} />
+        <TrainingTile now={now} profile={profile} />
+        <FoodTile now={now} profile={profile} />
+        <WeekTile now={now} clock={clock} events={events} wx={wx} exams={exams} />
         <UniTile now={now} uni={uni} exams={exams} />
         <ProgressTile now={now} />
         <MoneyTile now={now} />
         <TravelTile />
         <BuyTile />
-        <FoodTile now={now} profile={profile} />
       </div>
     </div>
   );

@@ -107,8 +107,11 @@
 .ov-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; }
 .ov-tile { grid-column: span var(--span); display: flex; flex-direction: column; gap: 14px; min-width: 0; padding: 18px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); }
 .ov-tile > header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.ov-tile > header .card-link { font-weight: 700; }
+.ov-part .card-link { color: var(--accent); font-weight: 700; }
 .ov-hint { margin: 0; color: var(--muted); font-size: var(--fs-sm); }
-.ov-ticks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 12px; font-size: var(--fs-sm); }
+.ov-ticks { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 30px; padding: 14px 18px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); font-size: var(--fs-md); font-weight: 600; }
+.ov-ticks > span { margin-left: auto; font-size: var(--fs-sm); font-weight: 500; }
 .ov-ticks > div, .ov-todo { display: flex; align-items: center; gap: 9px; min-width: 0; }
 .ov-list, .ov-rows, .ov-food { margin: 0; padding: 0; list-style: none; display: grid; gap: 7px; font-size: var(--fs-sm); }
 .ov-list { padding-top: 14px; border-top: 1px solid var(--line); }
@@ -117,7 +120,12 @@
 .ov-when { flex: none; width: 46px; color: var(--muted); }
 .ov-rows li { display: grid; grid-template-columns: minmax(0, 1fr) auto 76px; gap: 12px; align-items: baseline; }
 .ov-rows li b:last-child { text-align: right; }
-.ov-food .muted { display: inline-block; min-width: 84px; }
+.ov-food li { display: grid; grid-template-columns: 78px minmax(0, 1fr); gap: 10px; }
+.ov-food small { display: block; color: var(--muted); font-size: 12px; }
+.ov-sets { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: var(--fs-sm); }
+.ov-sets li { display: flex; justify-content: space-between; gap: 12px; }
+.ov-sets li span:last-child { text-align: right; flex: none; max-width: 45%; }
+.ov-part { padding-top: 12px; border-top: 1px solid var(--line); }
 .ov-week { flex: 1; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; }
 .ov-week > div { display: grid; grid-template-rows: minmax(110px, 1fr) auto auto auto 17px; justify-items: center; gap: 2px; font-size: var(--fs-sm); }
 .ov-week [data-today] b { color: var(--train); }
@@ -126,4 +134,6 @@
 .ov-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; color: var(--muted); font-size: 12px; }
 .ov-split { display: flex; gap: 3px; height: 14px; }
 .ov-split i { border-radius: 4px; background: var(--c); }
-@media (max-width: 1279px) { .ov-ticks { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* slim, dark scrollbars (Windows shows thick light ones otherwise) */
+.sidenav { scrollbar-width: none; }
+html { scrollbar-width: thin; scrollbar-color: var(--line-strong) var(--bg); }
