@@ -19,13 +19,14 @@ import { WeightSheet } from "../body/BodyView.jsx";
 import StepPlayer from "../../components/StepPlayer.jsx";
 import { useDay, plannedLog } from "./useDay.js";
 import WeekSheet from "./WeekSheet.jsx";
-import Hub from "./Hub.jsx";
+import Overview from "../overview/Overview.jsx";
 import { useDesktop } from "../../lib/device.js";
 import GuideSheet from "../training/GuideSheet.jsx";
 import { programWeek } from "../cardio/engine/program.js";
 import { editableDays } from "./engine/week.js";
 import { Check as CheckBox, Chips } from "../../components/ui.jsx";
 import { Sparkline } from "../../components/charts.jsx";
+import { RideCard } from "../weather/WeatherPage.jsx";
 import { SyncBadge } from "../settings/SyncPanel.jsx";
 import { go } from "../../app/router.js";
 import { today, weekStart, weekDays, addDays, fromISO, fmtShort } from "../../lib/dates.js";
@@ -36,9 +37,9 @@ const greeting = () => {
   return h < 5 ? "Late night" : h < 11 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
 };
 
-/* laptop: the week with detailed day cards instead of these boxes */
+/* laptop: overview of all tabs instead of these boxes (the day cards are under "Day plan") */
 export default function TodayPage() {
-  return useDesktop() ? <Hub /> : <PhoneToday />;
+  return useDesktop() ? <Overview /> : <PhoneToday />;
 }
 
 function PhoneToday() {
@@ -109,6 +110,8 @@ function PhoneToday() {
           <button type="button" className="chip on" onClick={() => setPicked(null)}>Back to today</button>
         </div>
       )}
+
+      {isToday && <RideCard />}
 
       {/* box 1 — training: pick what you did + one check */}
       <div className="card hero area-train stack" style={{ gap: 10 }}>

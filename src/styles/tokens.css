@@ -25,6 +25,31 @@
   --food: #ffc94a;       /* amber — nutrition */
   --money: #7cc4ff;      /* sky — finance */
 
+  /* picture on the laptop start page */
+  --sky-night-1: #0b1020;
+  --sky-night-2: #27345a;
+  --sky-dawn-1: #33406f;
+  --sky-dawn-2: #f0a27c;
+  --sky-day-1: #3f7fb8;
+  --sky-day-2: #b5d8ea;
+  --sky-dusk-1: #3a2f63;
+  --sky-dusk-2: #ee8658;
+  --sky-grey-1: #353c47;
+  --sky-grey-2: #76808c;
+  --scene-far: #55648a;
+  --scene-mid: #2c3a4e;
+  --scene-near: #18241f;
+  --scene-tree: #0f1a16;
+  --scene-road: #2b2c2e;
+  --scene-lake: #1f3a55;
+  --scene-roof: #8a4636;
+  --scene-ink: #0c0d0e;
+
+  /* calendars in the week view */
+  --cal-personal: #7cc4ff;
+  --cal-uni: #ffc94a;
+  --cal-work: #ff7a9c;
+
   --accent: var(--train); /* default, so primary buttons are never invisible; .area-* overrides it */
 
   /* status */

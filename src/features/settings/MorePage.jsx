@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Target, Scale, Cloud, Download, Upload, CalendarDays, Trash2, ChevronRight, Info, Copy, Clock, UtensilsCrossed, Bell } from "lucide-react";
+import { Target, Scale, Cloud, Download, Upload, CalendarDays, Trash2, ChevronRight, Info, Copy, Clock, UtensilsCrossed, Bell, CloudSun, Wallet, Plane, ShoppingBag } from "lucide-react";
 import { PageHead, Field, toast, TimeInput } from "../../components/ui.jsx";
 import { go } from "../../app/router.js";
 import { useProfile } from "../profile/store.js";
@@ -94,18 +94,24 @@ export default function MorePage({ route }) {
   if (sub === "backup") return <><PageHead eyebrow="Settings" title="Backup" /><div className="stack backup-page"><DataSection /></div></>;
   if (sub === "sync") return <><PageHead eyebrow="More" title="Sync" /><div className="sync-page"><SyncPanel /></div></>;
   if (sub === "notify") return <><PageHead eyebrow="More" title="Notifications" /><NotifyView /></>;
-  if (sub === "calendar") return <><PageHead eyebrow="More" title="Calendar" /><CalendarSection /></>;
+  if (sub === "calendar") return <><PageHead eyebrow="More" title="Training plan as calendar" /><CalendarSection /></>;
 
   return (
     <div className="stack">
       <PageHead eyebrow="Settings" title="More" />
+      <div className="card flush list">
+        <Row icon={CloudSun} title="Weather" sub="By the hour · motorbike yes or no" onClick={() => go("weather")} />
+        <Row icon={Wallet} title="Money" sub="Main numbers from Money Desk" onClick={() => go("money")} />
+        <Row icon={Plane} title="Travel" sub="Cheapest flights, Thursday to Sunday" onClick={() => go("travel")} />
+        <Row icon={ShoppingBag} title="To buy" sub="Wish list with price check" onClick={() => go("buy")} />
+      </div>
       <div className="card flush list">
         <Row icon={Target} title="Goals & setup" sub={`${GOALS[profile.goal].name}${profile.pendingGoal ? ` → ${GOALS[profile.pendingGoal.goal].name} ${fmtShort(profile.pendingGoal.from)}` : ""} · ${profile.daysPerWeek} days${profile.cardioMode === "program" ? " · cut plan cardio" : ""}`} onClick={() => setGoals(true)} />
         <Row icon={UtensilsCrossed} title="Portions" sub="Chicken · mince · rice · pasta per box" onClick={() => go("more/portions")} />
         <Row icon={Scale} title="Body weight" sub="Weigh-ins, 7-day average, trend" onClick={() => go("more/body")} />
         <Row icon={Cloud} title="Cloud sync" sub="iPhone · iPad · laptop" onClick={() => go("more/sync")} />
         <Row icon={Bell} title="Notifications" sub="Creatine · weigh-in · evening routine" onClick={() => go("more/notify")} />
-        <Row icon={CalendarDays} title="Calendar" sub="Export or subscribe" onClick={() => go("more/calendar")} />
+        <Row icon={CalendarDays} title="Training plan as calendar" sub="Export or subscribe" onClick={() => go("more/calendar")} />
         <Row icon={Clock} title="Evening routines" sub="Schedule & programs" onClick={() => go("routines")} />
       </div>
 

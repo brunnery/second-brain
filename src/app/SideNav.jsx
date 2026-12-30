@@ -1,10 +1,20 @@
 /* Laptop navigation: every page on its own, including what the phone keeps under More. */
-import { Home, Dumbbell, Flame, Moon, Target, UtensilsCrossed, Scale, Cloud, Bell, CalendarDays, Archive } from "lucide-react";
+import { Home, Dumbbell, Flame, Moon, Target, UtensilsCrossed, Scale, Cloud, Bell, CalendarDays, CalendarSync, Archive, CloudSun, GraduationCap, Wallet, Plane, ShoppingBag, ListChecks, LayoutList } from "lucide-react";
 import { go } from "./router.js";
 
 const GROUPS = [
   [
-    { to: "home", label: "Today", Icon: Home },
+    { to: "home", label: "Overview", Icon: Home },
+    { to: "days", label: "Day plan", Icon: LayoutList, color: "var(--train)" },
+    { to: "week", label: "Week", Icon: CalendarDays, color: "var(--money)" },
+    { to: "weather", label: "Weather", Icon: CloudSun, color: "var(--money)" },
+    { to: "progress", label: "Progress", Icon: ListChecks, color: "var(--train)" },
+    { to: "uni", label: "Uni", Icon: GraduationCap, color: "var(--food)" },
+    { to: "money", label: "Money", Icon: Wallet, color: "var(--money)" },
+    { to: "travel", label: "Travel", Icon: Plane, color: "var(--money)" },
+    { to: "buy", label: "To buy", Icon: ShoppingBag, color: "var(--food)" },
+  ],
+  [
     { to: "plan/training", label: "Training", Icon: Dumbbell, color: "var(--train)" },
     { to: "plan/cardio", label: "Cardio", Icon: Flame, color: "var(--cardio)" },
     { to: "routines", label: "Routines", Icon: Moon, color: "var(--mobility)" },
@@ -13,7 +23,7 @@ const GROUPS = [
   ],
   [
     { to: "more/goals", label: "Goals", Icon: Target },
-    { to: "more/calendar", label: "Calendar", Icon: CalendarDays },
+    { to: "more/calendar", label: "Plan feed", Icon: CalendarSync },
     { to: "more/notify", label: "Reminders", Icon: Bell },
     { to: "more/sync", label: "Sync", Icon: Cloud },
     { to: "more/backup", label: "Backup", Icon: Archive },

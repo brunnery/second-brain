@@ -1,4 +1,4 @@
-/* Laptop start page (≥ 1024 px): the whole week as detailed day cards, below it the weight
+/* Laptop page "Day plan" (#/days, until Dec 2026 the start page): the whole week as detailed day cards, below it the weight
    trend and the long-run plan, both full width. The phone shows TodayPage instead. */
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
@@ -12,7 +12,6 @@ import { useCardioWeek, timesFor } from "../coach.js";
 import { editableDays } from "./engine/week.js";
 import DayCard from "./DayCard.jsx";
 import { PageHead } from "../../components/ui.jsx";
-import { SyncBadge } from "../settings/SyncPanel.jsx";
 import { LineChart, BarChart, FitWidth } from "../../components/charts.jsx";
 import { today, addDays, daysBetween, weekStart, weekDays, fromISO, fmtShort } from "../../lib/dates.js";
 import { num } from "../../lib/format.js";
@@ -107,16 +106,10 @@ function PlanCard() {
   );
 }
 
-const greeting = () => {
-  const h = new Date().getHours();
-  return h < 5 ? "Late night" : h < 11 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
-};
-
 export default function Hub() {
-  const [profile] = useProfile();
   return (
     <div className="hub area-home">
-      <PageHead eyebrow={fromISO(today()).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })} title={`${greeting()}${profile.name ? `, ${profile.name}` : ""}`} right={<SyncBadge />} />
+      <PageHead eyebrow={fromISO(today()).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })} title="Day plan" />
       <WeekBoard />
       <WeightCard />
       <PlanCard />

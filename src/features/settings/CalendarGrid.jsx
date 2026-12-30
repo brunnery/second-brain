@@ -1,4 +1,4 @@
-/* Laptop calendar page: the next 8 weeks exactly as they go to Apple Calendar (the synced feed). */
+/* Laptop "Plan feed" page: the next 8 weeks exactly as they go to Apple Calendar (the synced feed). */
 import { useStore } from "../../lib/storage.js";
 import { today, addDays, weekStart, weekDays, fromISO, isoWeek, WEEKDAYS } from "../../lib/dates.js";
 import { go } from "../../app/router.js";
