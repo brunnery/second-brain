@@ -59,6 +59,9 @@ describe("day timeline", () => {
     const sun = buildTimeline({ d: 6, food: foodDay("2027-05-30", { goal: "cut" }), cardio: [{ key: "l", when: "long", start: "08:00", minutes: 204, title: "Run" }] });
     expect([at(sun, "meal:Before run"), at(sun, "meal:After run"), at(sun, "meal:Brunch")]).toEqual(["07:15", "11:35", "12:10"]);
   });
+  it("weigh-in and creatine come first", () => {
+    expect(mon.items.slice(0, 3).map((i) => `${i.at} ${i.key}`)).toEqual(["05:05 weight", "05:10 creatine", "05:15 meal:Before run"]);
+  });
   it("now marker", () => { expect(nowIndex(mon.items, "04:00")).toBe(0); expect(nowIndex(mon.items, "23:00")).toBe(mon.items.length); });
   it("the last meal ticks Food logged, un-ticking clears it", () => {
     let n = toggleRow({}, "d", "a", ["a", "b"]); expect(n.foodLogged?.d).toBeUndefined();

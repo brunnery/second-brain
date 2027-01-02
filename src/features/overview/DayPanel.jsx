@@ -1,6 +1,6 @@
 /* One day: picture with the motorbike verdict on top, the whole day as a timeline below. Used for today and tomorrow. */
 import { useState } from "react";
-import { BriefcaseBusiness, CalendarDays, ChefHat, ChevronRight, Dumbbell, Flame, GraduationCap, MapPin, Moon, Motorbike, Play, ShoppingCart, Snowflake, Utensils } from "lucide-react";
+import { BriefcaseBusiness, CalendarDays, ChefHat, ChevronRight, Dumbbell, Flame, GraduationCap, MapPin, Moon, Motorbike, Pill, Play, Scale, ShoppingCart, Snowflake, Utensils } from "lucide-react";
 import Scene from "./Scene.jsx";
 import { useCity } from "./useCity.js";
 import { useTimeline } from "./useTimeline.js";
@@ -12,6 +12,7 @@ import { routineSteps } from "../routines/RoutinesView.jsx";
 import { CardioLogSheet } from "../cardio/CardioView.jsx";
 import { workoutById } from "../cardio/data/cardio.js";
 import { WeightSheet } from "../body/BodyView.jsx";
+import { useBody, latestWeight } from "../body/store.js";
 import GuideSheet from "../training/GuideSheet.jsx";
 import { SlotSheet } from "../today/PlanSheets.jsx";
 import { plannedLog } from "../today/useDay.js";
@@ -24,7 +25,7 @@ import { go } from "../../app/router.js";
 
 const deg = (t) => (t == null ? "–" : `${Math.round(t)}°`);
 const tone = (ok) => (ok == null ? "var(--faint)" : ok ? "var(--good)" : "var(--bad)");
-const KIND = { gym: [Dumbbell, "var(--train)"], cardio: [Flame, "var(--cardio)"], routine: [Moon, "var(--mobility)"], meal: [Utensils, "var(--food)"], prep: [ChefHat, "var(--food)"], shop: [ShoppingCart, "var(--food)"] };
+const KIND = { weight: [Scale, "var(--food)"], creatine: [Pill, "var(--money)"], gym: [Dumbbell, "var(--train)"], cardio: [Flame, "var(--cardio)"], routine: [Moon, "var(--mobility)"], meal: [Utensils, "var(--food)"], prep: [ChefHat, "var(--food)"], shop: [ShoppingCart, "var(--food)"] };
 const EVENT_ICON = { work: BriefcaseBusiness, uni: GraduationCap, study: GraduationCap };
 
 function PictureSheet({ mode, choose, onClose }) {
@@ -83,6 +84,9 @@ function Row({ i, done, past, next, onTick, onOpen, open }) {
 export default function DayPanel({ date, isToday, hour, clock, events, extra = null }) {
   const t = useTimeline(date, events);
   const { x, rt } = t;
+  const [body] = useBody();
+  const last = latestWeight(body, null);
+  const weightSub = x.kg != null ? `${num(x.kg, 1)} kg, tap to correct` : isToday ? `Tap to enter${last ? `, last ${num(last, 1)} kg` : ""}` : "";
   const [open, setOpen] = useState(null);
   const [sheet, setSheet] = useState(null);
   const close = () => setSheet(null);
@@ -91,6 +95,8 @@ export default function DayPanel({ date, isToday, hour, clock, events, extra = n
   const slotOf = (i) => t.slots.find((s) => s.key === i.slotKey);
 
   const tick = (i) => {
+    if (i.kind === "weight") return setSheet({ name: "weight" });
+    if (i.kind === "creatine") return x.toggleCreatine();
     if (i.kind === "gym") return x.toggleTrained();
     if (i.kind === "routine") return rt.toggle();
     if (i.kind === "shop") return t.toggleShop();
@@ -98,20 +104,19 @@ export default function DayPanel({ date, isToday, hour, clock, events, extra = n
     return t.toggleRow(i.key);
   };
   const openRow = (i) => {
+    if (i.kind === "weight") return isToday ? setSheet({ name: "weight" }) : undefined;
     if (i.kind === "gym") return setSheet({ name: "guide" });
     if (i.kind === "cardio") return setSheet({ name: "slot", slot: slotOf(i) });
     if (i.kind === "shop") return go("groceries");
     return setOpen(open === i.key ? null : i.key);
   };
   const anytime = [
-    ["Creatine", x.creatine, x.toggleCreatine, "var(--money)"],
     ["Food logged", x.foodLogged, x.toggleFood, "var(--good)"],
-    [x.kg != null ? `${num(x.kg, 1)} kg` : "Weight", x.kg != null, () => setSheet({ name: "weight" }), "var(--food)"],
     ...(t.shopping ? [["Groceries", t.shopping.done, t.toggleShop, "var(--food)"]] : []),
   ];
   const nowLine = <li key="now" className="tl-now" aria-label={`Now ${clock}`}><span>{clock}</span><i /></li>;
   const rows = t.items.map((i, k) => (
-    <Row key={i.key} i={i} done={t.isDone(i)} past={isToday && k < at && !(i.end && i.end > clock)} next={k === at} open={open === i.key}
+    <Row key={i.key} i={i.kind === "weight" ? { ...i, sub: weightSub } : i} done={t.isDone(i)} past={isToday && k < at && !(i.end && i.end > clock)} next={k === at} open={open === i.key}
       onOpen={() => openRow(i)} onTick={isToday && i.kind !== "event" ? () => tick(i) : null} />
   ));
   if (isToday) rows.splice(at, 0, nowLine);
@@ -119,9 +124,9 @@ export default function DayPanel({ date, isToday, hour, clock, events, extra = n
   return (
     <section className="day-panel" aria-label={isToday ? "Today" : "Tomorrow"}>
       <RideScene date={date} isToday={isToday} hour={hour} extra={extra} />
-      {isToday && <div className="day-any">{anytime.map(([label, on, fn, color]) => <div key={label} style={{ "--accent": color }}><Check on={!!on} label={label} onClick={fn} /><span>{label}</span></div>)}</div>}
       {t.allDay.length > 0 && <div className="day-all">{t.allDay.map((e) => <span key={e.key}><i className="src-dot" style={{ "--c": SOURCES[e.source]?.color }} /> {e.title}</span>)}</div>}
       <ol className="tl">{rows}</ol>
+      {isToday && <div className="day-any">{anytime.map(([label, on, fn, color]) => <div key={label} style={{ "--accent": color }}><Check on={!!on} label={label} onClick={fn} /><span>{label}</span></div>)}</div>}
       <button type="button" className="card-link day-foot" onClick={() => go(`plan/food/${date}`)}>{num(t.food.kcal)} kcal, {t.food.protein} g protein <ChevronRight size={14} /></button>
       {isToday && rt.routine && !rt.done && clock >= "19:00" && <button type="button" className="btn primary" style={{ "--accent": "var(--mobility)", margin: "0 16px 16px" }} onClick={() => setSheet({ name: "play" })}><Play size={15} /> Start {rt.routine.name}</button>}
 

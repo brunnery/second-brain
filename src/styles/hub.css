@@ -162,7 +162,7 @@ html { scrollbar-width: thin; scrollbar-color: var(--line-strong) var(--bg); }
 .ride-part { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
 .ride-part i { width: 8px; height: 8px; border-radius: 50%; background: var(--v); }
 .ride-part b { color: var(--text); }
-.day-any { display: flex; flex-wrap: wrap; gap: 8px 20px; padding: 12px 16px; border-bottom: 1px solid var(--line); font-size: var(--fs-sm); font-weight: 600; }
+.day-any { display: flex; flex-wrap: wrap; gap: 8px 20px; padding: 12px 16px 2px; border-top: 1px solid var(--line); font-size: var(--fs-sm); font-weight: 600; }
 .day-any > div { display: flex; align-items: center; gap: 8px; }
 .day-all { display: grid; gap: 4px; padding: 10px 16px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: var(--fs-sm); }
 .tl { flex: 1; margin: 0; padding: 8px 0; list-style: none; }
@@ -195,7 +195,8 @@ html { scrollbar-width: thin; scrollbar-color: var(--line-strong) var(--bg); }
 @media (min-width: 1024px) {
   .day-pic { height: 124px; }
   .ride-bar { padding-block: 8px; }
-  .day-any, .day-all { padding-block: 8px; }
+  .day-any { padding-top: 8px; }
+  .day-all { padding-block: 8px; }
   .tl { padding: 6px 0; }
   .tl-row { padding-block: 2px; }
   .tl-row, .tl-body { line-height: 1.22; }

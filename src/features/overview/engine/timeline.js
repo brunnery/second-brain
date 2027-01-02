@@ -60,6 +60,10 @@ export function buildTimeline({ d, food, gym = null, cardio = [], routine = null
   }
   if (routine) add({ key: "routine", kind: "routine", title: routine.title, sub: `${Math.round(routine.minutes)} min` }, toMin(routine.start), toMin(routine.start) + routine.minutes);
   for (const e of events) if (e.start) items.push({ key: `event:${e.key}`, kind: "event", source: e.source, title: e.title, sub: e.place || "", at: e.start, end: e.end || null });
+  // weigh-in and creatine come before everything else in the morning (entries in the middle of the night don't count)
+  const first = Math.min(...items.map((i) => toMin(i.at)).filter((m) => m >= 240), toMin("08:30"));
+  add({ key: "weight", kind: "weight", title: "Weigh-in", sub: "" }, first - 10);
+  add({ key: "creatine", kind: "creatine", title: "Creatine", sub: "5 g" }, first - 5);
   const order = { prep: 0, meal: 1 }; // same minute: cook or pack first, then eat
   items.sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : (order[a.kind] ?? 2) - (order[b.kind] ?? 2)));
   return { items, allDay: events.filter((e) => !e.start) };

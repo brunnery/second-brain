@@ -38,7 +38,7 @@ export function useTimeline(iso, events) {
   const ticks = nutrition.rowTicks?.[iso] || {};
   const shop = groceryWeek(groceries, iso);
   const meals = timeline.items.filter((i) => i.kind === "meal").map((i) => i.key);
-  const isDone = (i) => ({ gym: x.trained, cardio: x.logs.length > 0, routine: rt.done, shop: shop.done }[i.kind] ?? !!ticks[i.key]);
+  const isDone = (i) => ({ gym: x.trained, cardio: x.logs.length > 0, routine: rt.done, shop: shop.done, weight: x.kg != null, creatine: x.creatine }[i.kind] ?? !!ticks[i.key]);
   return {
     ...timeline, x, rt, food, session, pw, slots: todays, isDone,
     shopping: isShoppingDay(iso) && !timeline.items.some((i) => i.kind === "shop") ? shop : null,
