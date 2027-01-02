@@ -87,6 +87,10 @@ export function TrainingFields({ p, set }) {
             <TimeInput className="input" style={{ width: 140 }} value={p.gymEnd || "08:00"} onChange={(e) => set({ gymEnd: e.target.value })} />
           </label>
           <label className="between" style={{ gap: 12 }}>
+            <span className="small">Done at the gym by, Saturday</span>
+            <TimeInput className="input" style={{ width: 140 }} value={p.gymEndSat || "09:30"} onChange={(e) => set({ gymEndSat: e.target.value })} />
+          </label>
+          <label className="between" style={{ gap: 12 }}>
             <span className="small">Home → gym (min)</span>
             <NumInput className="input" style={{ width: 140 }} value={p.commuteMin ?? 60} onChange={(v) => set({ commuteMin: v || 0 })} />
           </label>

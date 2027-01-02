@@ -7,7 +7,7 @@ import { useCardio } from "../cardio/store.js";
 import { useTraining } from "../training/store.js";
 import { useProfile } from "../profile/store.js";
 import { CARDIO_TYPES, CARDIO_WORKOUTS, PROGRAM_WORKOUTS, workoutById } from "../cardio/data/cardio.js";
-import { useCardioWeek, timesFor } from "../coach.js";
+import { useCardioWeek, timesFor, gymEndOn } from "../coach.js";
 import { dayForDate } from "../training/engine/plan.js";
 import { weekDays, fromISO, WEEKDAYS } from "../../lib/dates.js";
 
@@ -112,7 +112,7 @@ export function WeekPlanSheet({ iso, onClose }) {
                   <span className="icon-tile" style={{ fontSize: 11, fontWeight: 700 }}>{WEEKDAYS[i]}</span>
                   <div className="grow">
                     <div style={{ fontWeight: 650 }}>{lift ? lift.name : "No lifting"}</div>
-                    <div className="meta">{fromISO(d).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}{lift ? ` · gym ${tm.gymStart}–${profile.gymEnd || "08:00"}` : ""}</div>
+                    <div className="meta">{fromISO(d).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}{lift ? ` · gym ${tm.gymStart}–${gymEndOn(profile, d)}` : ""}</div>
                   </div>
                 </div>
                 {slots.map((s) => {

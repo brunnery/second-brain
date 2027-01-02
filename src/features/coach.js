@@ -49,10 +49,13 @@ export function cardioWeek(profile, plan, iso = today(), overrides = {}, moves =
   return applySlotEdits(list, moves).map((s) => ({ ...s, weekday: dayIdx(s.date) }));
 }
 
+/** The gym visit ends later on Saturday (no work after it). */
+export const gymEndOn = (profile, date) => (dayIdx(date) === 5 ? profile.gymEndSat || "09:30" : profile.gymEnd || "08:00");
+
 /** Clock times for one date: gym start, lifting minutes and each cardio slot's start. */
 export function timesFor(profile, plan, trainingMoves, slots, date, skipped = {}) {
   const hasLift = !!dayForDate(plan, date, trainingMoves);
-  return dayTimes({ hasLift, profile, slots: slots.filter((x) => x.date === date && x.when && !skipped[x.key]) });
+  return dayTimes({ hasLift, profile: { ...profile, gymEnd: gymEndOn(profile, date) }, slots: slots.filter((x) => x.date === date && x.when && !skipped[x.key]) });
 }
 
 export function useCardioWeek(iso = today()) {

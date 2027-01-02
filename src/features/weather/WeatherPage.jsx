@@ -6,7 +6,6 @@ import { useWeatherPlace } from "../hubStores.js";
 import { useWeather, searchPlace } from "./useWeather.js";
 import { rideDay, WINDOWS, DRY_PROB } from "./engine/ride.js";
 import { fromISO, today, fmtDay } from "../../lib/dates.js";
-import { go } from "../../app/router.js";
 
 const wd = (iso) => fromISO(iso).toLocaleDateString("en-GB", { weekday: "short" });
 const tone = (ok) => (ok == null ? "var(--faint)" : ok ? "var(--good)" : "var(--bad)");
@@ -97,20 +96,5 @@ export default function WeatherPage() {
       </>}
       {sheet && <PlaceSheet onClose={() => setSheet(false)} />}
     </div>
-  );
-}
-
-/* Today (phone): one line, tap for details */
-export function RideCard() {
-  const { days } = useWeather();
-  const hours = days[today()];
-  if (!hours) return null;
-  const r = rideDay(hours);
-  return (
-    <button type="button" className="card tight hstack press" style={{ "--accent": tone(r.ok), color: "inherit", textAlign: "left", width: "100%" }} onClick={() => go("weather")}>
-      <span className="icon-tile"><Bike size={18} /></span>
-      <div className="grow"><div className="eyebrow">Motorbike today</div><div className="h3">{r.ok == null ? "No verdict yet" : r.ok ? (r.ice ? "Yes, but watch for ice" : "Yes") : "No"}</div>{r.why && <div className="xs muted">{r.why}</div>}</div>
-      <span className="small muted">{r.parts.map((p) => deg(p.minTemp)).join(" / ")}</span>
-    </button>
   );
 }

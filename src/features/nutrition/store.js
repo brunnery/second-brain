@@ -12,6 +12,7 @@ registerStore(NUTRITION_KEY, () => ({
   myMeals: SEED_MY_MEALS,            // the user's own meal templates
   creatine: {},                      // { date: true }
   foodLogged: {},                    // { date: true } — Today's "Food logged" tick
+  rowTicks: {},                      // { date: { rowKey: true } } — meals and prep ticked on the timeline
   kcalAdjust: 0,                     // manual / check-in adjustment
   shopChecked: {},
 }));

@@ -7,7 +7,8 @@
    est = { kcal, p } for what is not on the shopping list.
    ================================================================ */
 const e = (when, name, amount, items = {}, est = null) => ({ when, name, amount, items, est });
-const c = (name, detail = "") => ({ name, detail });
+/* t = when on the timeline: am, shop, uni, prep (Sunday block), cook (before dinner), pm (evening) */
+const c = (name, detail = "", t = "pm") => ({ name, detail, t });
 
 const OATS = e("Breakfast", "Overnight oats", "80 g oats, 250 g skyr, 15 g whey, frozen berries. On the bus", { oats: 80, skyr: 250, whey: 15, berries: 80 });
 const TOAST = e("Breakfast", "Toast and banana", "2 wholegrain toast, 200 g cottage cheese, 8 slices chicken cold cuts, 1 egg, 1 banana", { toast: 70, cottage: 200, coldcuts: 80, eggs: 60, bananas: 120 });
@@ -23,22 +24,22 @@ export const BOXES = {
   mince: { name: "Mince pasta", amount: "200 g lean mince (5 %), 150 g pasta, 125 g passata, 150 g frozen veg, 1 tbsp olive oil", items: { mince: 200, pasta: 150, passata: 125, medmix: 150, oil: 10 }, boxes: 4, where: "2 in the fridge: Mon and Wed dinner. 2 in the freezer: Thu and Fri dinner" },
 };
 const box = (when, k) => e(when, `${BOXES[k].name} box`, BOXES[k].amount, BOXES[k].items, BOXES[k].est);
-const HEAT = c("Heat up a box");
-const PASTA = c("Cook 150 g pasta", "Fresh, for tonight's box");
+const HEAT = c("Heat up a box", "", "cook");
+const PASTA = c("Cook 150 g pasta", "Fresh, for tonight's box", "cook");
 const SHAKER = c("Fill the shaker", "30 g clear whey, dry");
 const oatsFor = (d) => c(`Mix oats for ${d}`, "80 g oats, 250 g skyr, 15 g whey, berries");
 const thawFor = (d) => c("Move 1 mince box to the fridge", `From the freezer, for dinner on ${d}`);
-const WOK = c("Morning: pack the frozen wok box", "The rice is already in it. It thaws until noon");
+const WOK = c("Morning: pack the frozen wok box", "The rice is already in it. It thaws until noon", "am");
 
 export const CUT_WEEK = [
-  { eat: [BANANA, OATS, CLEAR, box("Lunch", "chicken"), SNACK, box("Dinner", "mince")], prep: [HEAT, PASTA, c("Cook 150 g rice", "For lunch on Tue, into the fridge within 1 h"), SHAKER] },
-  { eat: [TOAST, CLEAR, box("Lunch", "wok"), SNACK, box("Dinner", "chicken")], prep: [HEAT, c("Cook 300 g rice", "Half for tonight, half for lunch on Wed, into the fridge within 1 h"), oatsFor("Wed"), SHAKER] },
+  { eat: [BANANA, OATS, CLEAR, box("Lunch", "chicken"), SNACK, box("Dinner", "mince")], prep: [HEAT, PASTA, c("Cook 150 g rice", "For lunch on Tue, into the fridge within 1 h", "cook"), SHAKER] },
+  { eat: [TOAST, CLEAR, box("Lunch", "wok"), SNACK, box("Dinner", "chicken")], prep: [HEAT, c("Cook 300 g rice", "Half for tonight, half for lunch on Wed, into the fridge within 1 h", "cook"), oatsFor("Wed"), SHAKER] },
   { eat: [BANANA, OATS, CLEAR, box("Lunch", "chicken"), SNACK, box("Dinner", "mince")], prep: [HEAT, PASTA, oatsFor("Thu"), SHAKER, thawFor("Thu")] },
-  { eat: [BANANA, OATS, CLEAR, box("Lunch", "wok"), SNACK, box("Dinner", "mince")], prep: [WOK, c("Buy a skyr cup at uni", "No fridge there"), HEAT, PASTA, SHAKER, thawFor("Fri")] },
-  { eat: [TOAST, CLEAR, box("Lunch", "wok"), SNACK, box("Dinner", "mince")], prep: [WOK, c("Buy a skyr cup at uni", "No fridge there"), HEAT, PASTA, SHAKER] },
-  { eat: [TOAST, CLEAR, e("Lunch", "Eggs and cottage cheese", "3 eggs, 150 g cottage cheese, 3 slices of toast, leftover frozen veg, 1 tbsp oil", { eggs: 180, cottage: 150, toast: 105, medmix: 150, oil: 10 }), SNACK, OPEN], prep: [c("Weekly shopping", "After the gym, about 45 min. Meat goes straight into the coldest part of the fridge")] },
+  { eat: [BANANA, OATS, CLEAR, box("Lunch", "wok"), SNACK, box("Dinner", "mince")], prep: [WOK, c("Buy a skyr cup at uni", "No fridge there", "uni"), HEAT, PASTA, SHAKER, thawFor("Fri")] },
+  { eat: [TOAST, CLEAR, box("Lunch", "wok"), SNACK, box("Dinner", "mince")], prep: [WOK, c("Buy a skyr cup at uni", "No fridge there", "uni"), HEAT, PASTA, SHAKER] },
+  { eat: [TOAST, CLEAR, e("Lunch", "Eggs and cottage cheese", "3 eggs, 150 g cottage cheese, 3 slices of toast, leftover frozen veg, 1 tbsp oil", { eggs: 180, cottage: 150, toast: 105, medmix: 150, oil: 10 }), SNACK, OPEN], prep: [c("Weekly shopping", "After the gym, about 45 min. Meat goes straight into the coldest part of the fridge", "shop")] },
   { eat: [e("Before run", "Toast and banana", "coffee", { toast: 35, bananas: 120 }), { ...CLEAR, when: "After run" }, e("Brunch", "Eggs, skyr and oats", "3 eggs, 3 slices of toast, 250 g skyr with 100 g oats", { eggs: 180, toast: 105, skyr: 250, oats: 100 }), SNACK, OPEN, QUARK],
-    cook: true, prep: [c("Meal prep: 10 boxes", "3 chicken, 3 wok, 4 mince, all with veg. About 2 h"), c("Cook 450 g rice", "For lunch on Mon and the 2 frozen wok boxes. The rest is cooked fresh in the evening"), c("6 boxes in the fridge, 4 in the freezer", "Fridge: Mon–Wed. Freezer: Thu and Fri"), c("Boil 4 eggs", "3 for the toast on Tue, Fri and Sat, 1 spare"), oatsFor("Mon"), SHAKER, c("Pack for work", "Lunch boxes and quark for Mon–Wed. Rice: only for Mon")] },
+    cook: true, prep: [c("Meal prep: 10 boxes", "3 chicken, 3 wok, 4 mince, all with veg. About 2 h", "prep"), c("Cook 450 g rice", "For lunch on Mon and the 2 frozen wok boxes. The rest is cooked fresh in the evening", "prep"), c("6 boxes in the fridge, 4 in the freezer", "Fridge: Mon–Wed. Freezer: Thu and Fri", "prep"), c("Boil 4 eggs", "3 for the toast on Tue, Fri and Sat, 1 spare", "prep"), oatsFor("Mon"), SHAKER, c("Pack for work", "Lunch boxes and quark for Mon–Wed. Rice: only for Mon")] },
 ];
 
 const BULK_BOX = "250 g chicken or 175 g mince, 125 g rice or pasta, vegetables";
@@ -50,7 +51,7 @@ const bulkDay = [
   bulkBox("Dinner"),
 ];
 export const BULK_WEEK = [0, 1, 2, 3, 4, 5, 6].map((d) => ({
-  eat: bulkDay, prep: d === 6 ? [c("Cook the boxes for the week", `Per box: ${BULK_BOX}`)] : [], cook: d === 6,
+  eat: bulkDay, prep: d === 6 ? [c("Cook the boxes for the week", `Per box: ${BULK_BOX}`, "prep")] : [], cook: d === 6,
 }));
 
 export const COOK_STEPS = [

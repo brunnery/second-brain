@@ -40,6 +40,34 @@ describe("groceries", () => {
   it("box only on the weekend", () => expect([sat, sun, mon].map(isShoppingDay)).toEqual([true, true, false]));
 });
 
+import { buildTimeline, nowIndex, toggleRow } from "../features/overview/engine/timeline.js";
+import { foodDay } from "../features/nutrition/engine/foodWeek.js";
+describe("day timeline", () => {
+  const at = (t, k) => t.items.find((i) => i.key === k)?.at;
+  const mon = buildTimeline({ d: 0, food: foodDay("2027-01-04", { goal: "cut" }), gym: { start: "07:00", minutes: 60, title: "Push A" },
+    cardio: [{ key: "r", when: "am", start: "05:30", minutes: 30, title: "Run" }], routine: { start: "21:00", minutes: 8, title: "Back" },
+    events: [{ key: "w", title: "Work", start: "08:30", end: "17:30", source: "work" }, { key: "s", title: "Read", start: null, source: "study" }] });
+  it("meals sit around run and gym, in order", () => {
+    expect([at(mon, "meal:Before run"), at(mon, "meal:Breakfast"), at(mon, "meal:After gym"), at(mon, "meal:Lunch"), at(mon, "meal:Dinner")]).toEqual(["05:15", "06:05", "08:05", "12:00", "18:15"]);
+    expect(mon.items.map((i) => i.at)).toEqual([...mon.items.map((i) => i.at)].sort());
+    expect(mon.allDay.map((e) => e.key)).toEqual(["s"]);
+    expect(at(mon, "prep:cook") < at(mon, "meal:Dinner")).toBe(true);
+  });
+  it("cardio after lifting pushes the shake, a long run pushes brunch", () => {
+    const tue = buildTimeline({ d: 1, food: foodDay("2027-01-05", { goal: "cut" }), gym: { start: "07:00", minutes: 38, title: "Legs" }, cardio: [{ key: "s", when: "post", start: "07:38", minutes: 22, title: "Stairs" }] });
+    expect([at(tue, "meal:Breakfast"), at(tue, "meal:After gym")]).toEqual(["05:30", "08:05"]);
+    const sun = buildTimeline({ d: 6, food: foodDay("2027-05-30", { goal: "cut" }), cardio: [{ key: "l", when: "long", start: "08:00", minutes: 204, title: "Run" }] });
+    expect([at(sun, "meal:Before run"), at(sun, "meal:After run"), at(sun, "meal:Brunch")]).toEqual(["07:15", "11:35", "12:10"]);
+  });
+  it("now marker", () => { expect(nowIndex(mon.items, "04:00")).toBe(0); expect(nowIndex(mon.items, "23:00")).toBe(mon.items.length); });
+  it("the last meal ticks Food logged, un-ticking clears it", () => {
+    let n = toggleRow({}, "d", "a", ["a", "b"]); expect(n.foodLogged?.d).toBeUndefined();
+    n = toggleRow(n, "d", "b", ["a", "b"]); expect(n.foodLogged.d).toBe(true);
+    n = toggleRow(n, "d", "prep:pm", ["a", "b"]); expect(n.foodLogged.d).toBe(true);
+    expect(toggleRow(n, "d", "a", ["a", "b"]).foodLogged.d).toBe(false);
+  });
+});
+
 const day = (patch = {}) => Array.from({ length: 24 }, (_, h) => ({ h, temp: 8, prob: 5, mm: 0, ...(patch[h] || {}) }));
 describe("motorbike rule", () => {
   it("yes when dry and above zero in both windows", () => expect(rideDay(day()).ok).toBe(true));

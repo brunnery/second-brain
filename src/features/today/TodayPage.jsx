@@ -28,7 +28,7 @@ import { programWeek } from "../cardio/engine/program.js";
 import { editableDays } from "./engine/week.js";
 import { Check as CheckBox, Chips } from "../../components/ui.jsx";
 import { Sparkline } from "../../components/charts.jsx";
-import { RideCard } from "../weather/WeatherPage.jsx";
+import DayPager from "../overview/DayPager.jsx";
 import { SyncBadge } from "../settings/SyncPanel.jsx";
 import { go } from "../../app/router.js";
 import { today, weekStart, weekDays, addDays, fromISO, fmtShort } from "../../lib/dates.js";
@@ -94,6 +94,8 @@ function PhoneToday() {
         <SyncBadge />
       </div>
 
+      {isToday && <><DayPager /><h2 className="h2" style={{ marginTop: 10 }}>Change or log, also for earlier days</h2></>}
+
       {/* day strip: Mon–Sun of this week; earlier days can be opened and edited, future days are locked */}
       <div className="day-strip" role="tablist" aria-label="Day of this week">
         {weekDays(now).map((iso) => {
@@ -101,7 +103,7 @@ function PhoneToday() {
           return (
             <button key={iso} type="button" role="tab" className="day-pill" disabled={!open}
               aria-selected={iso === d} data-on={iso === d ? "1" : undefined} data-today={iso === now ? "1" : undefined}
-              onClick={() => setPicked(iso === now ? null : iso)}>
+              onClick={() => { setPicked(iso === now ? null : iso); window.scrollTo(0, 0); }}>
               <span className="xs">{fromISO(iso).toLocaleDateString("en-GB", { weekday: "narrow" })}</span>
               <b>{fromISO(iso).getDate()}</b>
             </button>
@@ -115,7 +117,6 @@ function PhoneToday() {
         </div>
       )}
 
-      {isToday && <RideCard />}
 
       {/* box 1 — training: pick what you did + one check */}
       <div className="card hero area-train stack" style={{ gap: 10 }}>
@@ -180,6 +181,8 @@ function PhoneToday() {
         </div>
       </div>
 
+      {/* today these are in the timeline; for earlier days they stay as boxes */}
+      {!isToday && <>
       {/* evening routine */}
       <div className="card tight hstack area-mobility">
         <span className="icon-tile"><Moon size={18} /></span>
@@ -230,6 +233,7 @@ function PhoneToday() {
         {/* ticked once today's weight is logged; tap to log or correct it */}
         <CheckBox on={weighedToday} label={weighedToday ? "Weight logged — edit" : "Log weight"} onClick={() => setSheet("weight")} />
       </div>
+      </>}
 
 
       {playing && rt.routine && (

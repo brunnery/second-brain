@@ -24,6 +24,7 @@ registerStore(PROFILE_KEY, () => ({
   programStart: null,          // Monday the program starts
   pendingGoal: null,           // { goal, from } — goal switch on a later date
   gymEnd: "08:00",             // calendar: gym visit (lifting + cardio after) ends here
+  gymEndSat: "09:30",          // the same on Saturday (gym from 08:00)
   commuteMin: 60,              // calendar: morning run ends this long before the gym starts
   longRunTime: "08:00",        // calendar: Sunday long run
 }));

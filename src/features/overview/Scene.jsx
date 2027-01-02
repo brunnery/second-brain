@@ -1,5 +1,6 @@
 /* Start page picture: lake and mountains drawn from the real time of day and forecast.
    The motorbike is on the road when today's verdict is yes, otherwise it stays parked under the roof. */
+import { useId } from "react";
 import { Zurich, London, Mountains } from "./Backdrops.jsx";
 const SKY = { night: ["--sky-night-1", "--sky-night-2"], dawn: ["--sky-dawn-1", "--sky-dawn-2"], day: ["--sky-day-1", "--sky-day-2"], dusk: ["--sky-dusk-1", "--sky-dusk-2"], grey: ["--sky-grey-1", "--sky-grey-2"] };
 const BACKDROPS = { zurich: Zurich, london: London };
@@ -26,6 +27,7 @@ const Rider = ({ x, y, s }) => (
 );
 
 export default function Scene({ hour, temp, wet, ride, city = "zurich" }) {
+  const uid = useId().replace(/[^\w-]/g, "");
   const phase = phaseOf(hour), snow = wet && temp != null && temp <= 1;
   const Backdrop = BACKDROPS[city] || Mountains;
   const [a, b] = SKY[wet && phase !== "night" ? "grey" : phase];
@@ -33,15 +35,15 @@ export default function Scene({ hour, temp, wet, ride, city = "zurich" }) {
   return (
     <svg className="scene" viewBox="0 0 1440 340" preserveAspectRatio="xMaxYMax slice" role="img" aria-label={`${CITY_NAMES[city] || "Mountains"}. ${wet ? (snow ? "Snow" : "Rain") : "Dry"}, ${phase}. ${ride ? "The motorbike is on the road." : "The motorbike stays parked."}`}>
       <defs>
-        <linearGradient id="sky" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor={`var(${a})`} /><stop offset="1" stopColor={`var(${b})`} /></linearGradient>
-        <linearGradient id="lake" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor={`var(${b})`} stopOpacity=".75" /><stop offset="1" stopColor="var(--scene-lake)" /></linearGradient>
+        <linearGradient id={`sky${uid}`} x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor={`var(${a})`} /><stop offset="1" stopColor={`var(${b})`} /></linearGradient>
+        <linearGradient id={`lake${uid}`} x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor={`var(${b})`} stopOpacity=".75" /><stop offset="1" stopColor="var(--scene-lake)" /></linearGradient>
       </defs>
-      <rect width="1440" height="340" fill="url(#sky)" />
+      <rect width="1440" height="340" fill={`url(#sky${uid})`} />
       {phase === "night" && !wet && dots(60, 1440, 170).map(([x, y], i) => <circle key={i} cx={x} cy={y} r={i % 5 ? 1 : 1.8} fill="var(--text)" opacity={0.35 + (i % 4) / 7} />)}
       {!wet && (phase === "night" ? <g><circle cx="1130" cy="72" r="26" fill="var(--text)" /><circle cx="1119" cy="65" r="23" fill={`var(${a})`} /></g> : <><circle cx={sx} cy={sy} r="62" fill="var(--food)" opacity=".18" /><circle cx={sx} cy={sy} r="32" fill="var(--food)" /></>)}
       <Backdrop night={phase === "night"} />
       {/* lake with light on the water */}
-      <rect y="246" width="1440" height="60" fill="url(#lake)" />
+      <rect y="246" width="1440" height="60" fill={`url(#lake${uid})`} />
       {dots(16, 1300, 40, 3).map(([x, y], i) => <path key={i} d={`M${x + 60} ${256 + y} h${26 + (i % 4) * 14}`} stroke="var(--text)" strokeWidth="1.5" opacity=".18" />)}
       {city !== "london" && <g fill="var(--text)" opacity=".9"><path d="M640 262 L640 226 L664 260 Z" /><path d="M630 266 H672 L664 273 H638 Z" /></g>}
       {/* shore, trees, road */}
