@@ -15,8 +15,7 @@ import { ROUTINES, routineMinutes } from "../routines/programs.js";
 import { useRoutines } from "../routines/store.js";
 import { WeightSheet } from "../body/BodyView.jsx";
 import { SlotSheet } from "./PlanSheets.jsx";
-import { useProfile } from "../profile/store.js";
-import { foodDay, foodPhase } from "../nutrition/engine/foodWeek.js";
+import { useFoodDay } from "../coach.js";
 import { useDay, plannedLog } from "./useDay.js";
 import { today, fromISO } from "../../lib/dates.js";
 import { num } from "../../lib/format.js";
@@ -46,8 +45,7 @@ export default function DayCard({ date, slots, times, canEdit, deload }) {
   const [cardio] = useCardio();
   const [routines] = useRoutines();
   const rt = useRoutineToday(date);
-  const [profile] = useProfile();
-  const food = foodDay(date, foodPhase(profile));
+  const food = useFoodDay(date);
   const [sheet, setSheet] = useState(null);
   const now = today();
   const past = date < now;
@@ -128,7 +126,7 @@ export default function DayCard({ date, slots, times, canEdit, deload }) {
       </footer>
 
       <section className="area-food">
-        <Head to={`plan/food/${date}`} title="Eat" sub={`about ${food.protein} g protein`} />
+        <Head to={`plan/food/${date}`} title="Eat" sub={`about ${num(food.kcal)} kcal · ${food.protein} g protein`} />
         <ul className="dc-blocks">
           {food.eat.map((m, i) => <li key={i}><span className="dc-when">{m.when}</span>{m.name} <span className="dc-amount">{m.amount}</span></li>)}
         </ul>

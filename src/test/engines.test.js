@@ -168,7 +168,7 @@ describe("nutrition", () => {
   });
   it("check-in", () => {
     expect(checkIn("bulk", 0).action).toBe("up");
-    expect(checkIn("cut", -0.7).action).toBe("ok");
+    expect(checkIn("cut", -0.4).action).toBe("ok");
   });
   it("weekly rate from weights", () => {
     const w = Array.from({ length: 22 }, (_, i) => ({ date: addDays("2026-01-01", i), kg: 85 + i * 0.03 }));
@@ -461,8 +461,8 @@ describe("routine transitions + week planner", () => {
     const row = (n) => PORTIONS.rows.find((r) => r.name.startsWith(n));
     expect(row("Chicken")).toMatchObject({ bulk: 250, cut: 250 });
     expect(row("Mince")).toMatchObject({ bulk: 175, cut: 200 });
-    expect(row("Rice")).toMatchObject({ bulk: 125, cut: 75 });
-    expect(row("Pasta")).toMatchObject({ bulk: 125, cut: 75 });
+    expect(row("Rice")).toMatchObject({ bulk: 125, cut: 150 });
+    expect(row("Pasta")).toMatchObject({ bulk: 125, cut: 150 });
   });
 });
 
@@ -779,6 +779,8 @@ describe("guide ticks", () => {
 
 import { foodDay, foodPhase } from "../features/nutrition/engine/foodWeek.js";
 import { BOXES, CUT_WEEK } from "../features/nutrition/data/foodWeek.js";
+import { GROCERIES } from "../features/nutrition/data/groceries.js";
+import { runFuel } from "../features/cardio/engine/fuel.js";
 describe("food week", () => {
   const p = foodPhase({ goal: "bulk", pendingGoal: { goal: "cut", from: "2027-01-04" } });
   it("bulk until the cut starts, but the weekend before already shops and cooks for the cut", () => {
@@ -793,11 +795,34 @@ describe("food week", () => {
     for (const b of Object.values(BOXES)) expect(CUT_WEEK.flatMap((d) => d.eat).filter((m) => m.name === `${b.name} box`)).toHaveLength(b.boxes);
     expect(Object.values(BOXES).reduce((n, b) => n + b.boxes, 0)).toBe(10);
   });
-  it("cut days land at 175–230 g protein", () => {
-    for (const d of ["2027-01-04", "2027-01-05", "2027-01-06", "2027-01-07", "2027-01-08", "2027-01-09", "2027-01-10"]) {
-      const g = foodDay(d, p).protein;
-      expect(g).toBeGreaterThanOrEqual(175); expect(g).toBeLessThanOrEqual(230);
+  const week = ["2027-01-04", "2027-01-05", "2027-01-06", "2027-01-07", "2027-01-08", "2027-01-09", "2027-01-10"];
+  it("cut days land at 180–265 g protein and 2750–3150 kcal", () => {
+    for (const d of week) {
+      const f = foodDay(d, p);
+      expect(f.protein).toBeGreaterThanOrEqual(180); expect(f.protein).toBeLessThanOrEqual(265);
+      expect(f.kcal).toBeGreaterThanOrEqual(2750); expect(f.kcal).toBeLessThanOrEqual(3150);
     }
+  });
+  it("every ingredient exists in the groceries, label values change the day", () => {
+    const ids = new Set(GROCERIES.map((i) => i.id));
+    for (const m of CUT_WEEK.flatMap((d) => d.eat)) for (const id of Object.keys(m.items)) expect(ids.has(id)).toBe(true);
+    const fat = GROCERIES.map((i) => (i.id === "rice" ? { ...i, kcal: 455 } : i));
+    expect(foodDay(week[0], { ...p, groceries: fat }).kcal - foodDay(week[0], p).kcal).toBeGreaterThan(100);
+  });
+  it("the meals use what the shopping list buys", () => {
+    const use = {};
+    for (const m of CUT_WEEK.flatMap((d) => d.eat)) for (const [id, g] of Object.entries(m.items)) use[id] = (use[id] || 0) + g;
+    expect(use).toMatchObject({ chicken: 1500, mince: 800, rice: 900, pasta: 600, oats: 340, skyr: 1000, cottage: 750, clearwhey: 210, whey: 45, quark: 2000, nuts: 210, bananas: 840 });
+    expect(use.toast).toBeLessThanOrEqual(500); expect(use.coldcuts).toBeLessThanOrEqual(250);
+  });
+  it("no fuel below 12 km, then gels, drink and extra carbs that grow with the distance", () => {
+    expect(runFuel(11, 75)).toBe(null);
+    expect(runFuel(12, 82)).toMatchObject({ gels: 1, bottles: 1, carbs: 55 });
+    expect(runFuel(30, 204)).toMatchObject({ gels: 4, bottles: 2 });
+    const sun = (km) => foodDay("2027-01-10", { ...p, run: { km, fuel: runFuel(km, km * 6.8) } });
+    expect(sun(12).eat.map((m) => m.when).slice(0, 3)).toEqual(["Before run", "During run", "After run"]);
+    const base = foodDay("2027-01-10", p).kcal;
+    for (const km of [18, 24, 30]) expect(Math.abs(sun(km).kcal - base - (km - 10) * 90)).toBeLessThan(60);
   });
 });
 

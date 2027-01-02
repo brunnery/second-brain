@@ -22,8 +22,8 @@ export const GOALS = {
   },
   cut: {
     name: "Cut", short: "Lose fat, keep muscle",
-    blurb: "Deficit of ~400–500 kcal. Aim to lose 0.5–0.7 % body weight per week — faster costs muscle. Protein high, weights heavy, volume down ~⅓, cardio up.",
-    kcalPct: -0.2, kcalCap: 500, proteinPerKg: 2.3, fatPerKg: 0.8, ratePctPerWeek: [-0.7, -0.4],
+    blurb: "Small deficit of ~300 kcal. Aim to lose 0.2–0.5 % body weight per week — slower, with more energy for training. Protein high, weights heavy, volume down ~⅓, cardio up.",
+    kcalPct: -0.2, kcalCap: 300, proteinPerKg: 2.3, fatPerKg: 0.8, ratePctPerWeek: [-0.5, -0.2],
   },
   maintain: {
     name: "Maintain", short: "Hold weight",

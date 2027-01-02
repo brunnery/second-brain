@@ -10,7 +10,7 @@ import { evalExpr, readMoneyDesk, currentPeriod } from "../features/money/engine
 import { cityAt } from "../features/overview/engine/city.js";
 import { weekWeight, weightChange, weekTodos } from "../features/progress/engine/progress.js";
 import { GROCERIES } from "../features/nutrition/data/groceries.js";
-import { groceryWeek, groceryMacros, groupGroceries, toggleItem, toggleDone, resetWeek, isShoppingDay } from "../features/nutrition/engine/groceries.js";
+import { groceryWeek, labelCount, groupGroceries, toggleItem, toggleDone, resetWeek, isShoppingDay } from "../features/nutrition/engine/groceries.js";
 
 describe("groceries", () => {
   const g0 = { items: GROCERIES, ticks: {}, done: {} };
@@ -31,9 +31,7 @@ describe("groceries", () => {
     expect(groceryWeek(resetWeek(all, sat), sat)).toMatchObject({ done: false, left: groceryWeek(g0, sat).total });
   });
   it("old weeks are dropped", () => expect(Object.keys(toggleItem(toggleItem(g0, sat, "eggs"), "2027-06-05", "eggs").ticks)).toEqual(["2027-05-31"]));
-  it("macros per day, exact values counted", () => {
-    expect(groceryMacros([{ use: 700, kcal: 100, p: 10, exact: true }, { use: null, kcal: null, p: null }])).toEqual({ kcal: 100, p: 10, exact: 1, total: 2 });
-  });
+  it("counts label values", () => expect(labelCount([{ kcal: 100, exact: true }, { kcal: 50 }, { kcal: null }])).toEqual({ exact: 1, total: 2 }));
   it("groups by store, unknown last, nothing lost", () => {
     const items = GROCERIES.map((i) => (i.id === "eggs" ? { ...i, store: "Coop" } : i));
     expect(groupGroceries(items, "store").map((x) => x[0])).toEqual(["Coop", "No store yet"]);

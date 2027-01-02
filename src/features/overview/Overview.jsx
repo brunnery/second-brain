@@ -21,11 +21,10 @@ import { programWeek } from "../cardio/engine/program.js";
 import { guideFor, sessionLines } from "../training/engine/guide.js";
 import { dayForDate } from "../training/engine/plan.js";
 import { routineMinutes } from "../routines/programs.js";
-import { useCardioWeek, timesFor } from "../coach.js";
+import { useCardioWeek, useFoodDay, timesFor } from "../coach.js";
 import { TRAINING_KINDS } from "../training/engine/kinds.js";
 import { useGroceries } from "../nutrition/groceryStore.js";
 import { groceryWeek, toggleDone, isShoppingDay } from "../nutrition/engine/groceries.js";
-import { foodDay, foodPhase } from "../nutrition/engine/foodWeek.js";
 import { movingAverage } from "../nutrition/engine/nutrition.js";
 import { useWeather } from "../weather/useWeather.js";
 import { rideDay } from "../weather/engine/ride.js";
@@ -209,10 +208,10 @@ function BuyTile() {
     </Tile>
   );
 }
-function FoodTile({ now, profile }) {
-  const f = foodDay(now, foodPhase(profile));
+function FoodTile({ now }) {
+  const f = useFoodDay(now);
   return (
-    <Tile to={`plan/food/${now}`} title="Eat today" area="food" span={4} right={`about ${f.protein} g protein`}>
+    <Tile to={`plan/food/${now}`} title="Eat today" area="food" span={4} right={`about ${num(f.kcal)} kcal · ${f.protein} g protein`}>
       <ul className="ov-food">{f.eat.map((m, i) => <li key={i}><span className="muted">{m.when}</span><span><b>{m.name}</b><small>{m.amount}</small></span></li>)}</ul>
       {f.prep.length > 0 && <div className="ov-part"><div className="h3 accent">{f.cook ? "Cook today" : "Prepare tonight"}</div><div className="small muted">{f.prep.map((p) => p.name).join(", ")}</div></div>}
     </Tile>
@@ -234,7 +233,7 @@ export default function Overview() {
       <Ticks now={now} />
       <div className="ov-grid">
         <TrainingTile now={now} profile={profile} />
-        <FoodTile now={now} profile={profile} />
+        <FoodTile now={now} />
         <WeekTile now={now} clock={clock} events={events} wx={wx} exams={exams} />
         <UniTile now={now} uni={uni} exams={exams} />
         <ProgressTile now={now} />

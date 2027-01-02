@@ -12,17 +12,20 @@ import { useRoutines } from "./routines/store.js";
 import { SEED_MY_MEALS, VEG_FOODS } from "./nutrition/data/meals.js";
 import { useBody, latestWeight } from "./body/store.js";
 import { useNutrition } from "./nutrition/store.js";
+import { useGroceries } from "./nutrition/groceryStore.js";
+import { foodDay, foodPhase } from "./nutrition/engine/foodWeek.js";
+import { runFuel } from "./cardio/engine/fuel.js";
 import { generatePlan } from "./training/engine/plan.js";
 import { planCardio, estimateKcal, intensityOfIntent, matchLogs } from "./cardio/engine/cardio.js";
 import { computeTargets, weeklyExerciseKcal, planWeek, weeklyRate, checkIn } from "./nutrition/engine/nutrition.js";
 import { workoutById } from "./cardio/data/cardio.js";
-import { isoWeek, weekStart, today, addDays, dayIdx } from "../lib/dates.js";
+import { isoWeek, weekStart, weekDays, today, addDays, dayIdx } from "../lib/dates.js";
 import { setState, getState, registerStore } from "../lib/storage.js";
 import { dayForDate, reorderPPL } from "./training/engine/plan.js";
 import { ROUTINES } from "./routines/programs.js";
 import { exerciseById } from "./training/data/exercises.js";
 import { CARDIO_TYPES as CT, INTENTS as INT } from "./cardio/data/cardio.js";
-import { programSlots, dayTimes, applySlotEdits, goalDue, DEFAULT_PROGRAM_START } from "./cardio/engine/program.js";
+import { liftMinutes, programSlots, dayTimes, applySlotEdits, goalDue, DEFAULT_PROGRAM_START } from "./cardio/engine/program.js";
 
 const LEG_KEYS = ["legsA", "legsB", "lowerA", "lowerB"];
 
@@ -59,6 +62,22 @@ export function useCardioWeek(iso = today()) {
   return useMemo(() => cardioWeek(profile, training.plan, iso, cardio.overrides, cardio.moves), [profile, training.plan, iso, cardio.overrides, cardio.moves]);
 }
 
+/** Food for the 7 days of a week (Mon–Sun) incl. fuel and extra carbs for the long run. goal = show another phase. */
+export function useFoodWeek(iso = today(), goal = null) {
+  const [profile] = useProfile();
+  const [cardio] = useCardio();
+  const [groceries] = useGroceries();
+  const slots = useCardioWeek(iso);
+  return useMemo(() => weekDays(iso).map((d) => {
+    const w = slots.filter((s) => s.program && s.date === d && !cardio.skipped?.[s.key]).map((s) => workoutById(s.workoutId)).find((x) => runFuel(x?.km, x?.minutes));
+    return foodDay(d, { ...(goal ? { goal } : foodPhase(profile)), groceries: groceries.items, run: w ? { km: w.km, fuel: runFuel(w.km, w.minutes) } : null });
+  }), [iso, goal, profile, cardio.skipped, groceries.items, slots]);
+}
+export const useFoodDay = (iso) => useFoodWeek(iso)[dayIdx(iso)];
+
+/* Cut plan: the gym hour also holds the short cardio (counted separately), showers and changing. */
+const PROGRAM_LIFT_MIN = 45;
+
 /** opts.goal / opts.iso: targets for another goal and week (e.g. the cut before it starts). */
 export function useTargets({ goal: forGoal = null, iso = null } = {}) {
   const now = today();
@@ -70,10 +89,14 @@ export function useTargets({ goal: forGoal = null, iso = null } = {}) {
     const weightKg = latestWeight(body, profile.weightKg);
     const goal = forGoal || profile.goal;
     const slots = cardioWeek({ ...profile, goal }, training.plan, iso || now);
+    const sessions = training.plan?.days.length ?? profile.daysPerWeek;
+    const program = slots.some((s) => s.program);
+    const post = slots.filter((s) => s.program && s.when === "post");
+    const lifted = program ? post.reduce((n, s) => n + Math.min(PROGRAM_LIFT_MIN, liftMinutes(profile.sessionMin, s.minutes)), 0) + Math.max(0, sessions - post.length) * PROGRAM_LIFT_MIN : sessions * profile.sessionMin;
     const exKcal = weeklyExerciseKcal({
       weightKg,
-      liftSessions: training.plan?.days.length ?? profile.daysPerWeek,
-      sessionMin: profile.sessionMin,
+      liftSessions: sessions,
+      sessionMin: lifted / (sessions || 1),
       cardioSlots: slots,
       cardioKcalFn: (c) => estimateKcal({ type: c.type, minutes: c.minutes, intensity: intensityOfIntent(c.intent) }, weightKg),
     });

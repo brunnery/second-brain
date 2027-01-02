@@ -5,6 +5,8 @@
    Walking/running calories use the ACSM metabolic equations instead.
    ================================================================ */
 
+import { runFuel } from "../engine/fuel.js";
+
 export const CARDIO_TYPES = {
   stairmaster: { name: "Stairmaster", short: "Stairs", color: "#ff7a45", met: { easy: 6.5, moderate: 9.3, hard: 11 }, fields: ["level", "floors"], lowImpact: true },
   rower: { name: "Rower (Erg)", short: "Erg", color: "#7cc4ff", met: { easy: 5, moderate: 7.5, hard: 11 }, fields: ["distance", "watts"], lowImpact: true },
@@ -168,9 +170,8 @@ const longRun = (id) => {
   const km = Number(m[1]);
   const prog = !!m[2];
   const minutes = Math.round(km * 6.8);
-  const fuel = km >= 24
-    ? "Fuel: 30–60 g carbs per hour from the first hour (gels, sports drink), plus water. Eat normally today: no deficit on this day."
-    : km >= 12 ? "Over ~75 min: bring water and a gel or something sweet." : "";
+  const f = runFuel(km, minutes);
+  const fuel = f ? `Fuel: ${f.text}. First gel after about 40 min, then spread evenly. Eat the extra carbs from the food plan today: no deficit on this day.` : "";
   return {
     id, type: "run", intent: "z2", name: `Run · ${km} km · ${prog ? "Zone 2 + fast finish" : "Zone 2"}`, minutes, km,
     how: lines(

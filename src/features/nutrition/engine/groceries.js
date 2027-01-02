@@ -32,11 +32,8 @@ export function resetWeek(g, iso) {
   return { ...g, ticks, done };
 }
 
-/** Average per day from what is eaten in a week; exact = items with real label values. */
-export function groceryMacros(items) {
-  const sum = (k) => items.reduce((n, i) => n + ((i.use || 0) * (i[k] || 0)) / 100, 0) / 7;
-  return { kcal: Math.round(sum("kcal") / 10) * 10, p: Math.round(sum("p")), exact: items.filter((i) => i.exact).length, total: items.length };
-}
+/** How many items with kcal values carry the real label values. */
+export const labelCount = (items) => ({ exact: items.filter((i) => i.exact).length, total: items.filter((i) => i.kcal != null).length });
 
 /** [[title, items]] by category, or by store with staples and items without a store last. */
 export function groupGroceries(items, by = "cat") {

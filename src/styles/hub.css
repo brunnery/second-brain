@@ -149,3 +149,10 @@ html { scrollbar-width: thin; scrollbar-color: var(--line-strong) var(--bg); }
 .groc-val { flex: none; color: var(--muted); font-size: 12px; line-height: 1.4; text-align: right; }
 .groc-sum { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .groc-sum > div { display: grid; gap: 2px; }
+.store-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 24px 36px; margin-top: 14px; }
+.store-grid dl { display: grid; gap: 10px; margin: 8px 0 0; font-size: var(--fs-sm); }
+.store-grid dt { font-weight: 600; }
+.store-grid dd { margin: 1px 0 0; color: var(--muted); }
+.food-avg { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 40px; }
+.food-avg > div { display: grid; gap: 2px; }
+.food-avg > p { margin: 0; flex: 1 1 260px; }

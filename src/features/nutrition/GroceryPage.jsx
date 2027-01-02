@@ -4,11 +4,12 @@ import { Camera, Plus, RotateCcw } from "lucide-react";
 import { PageHead, Sheet, Field, NumInput, Check, Chips, Seg, Bar, Toggle, toast } from "../../components/ui.jsx";
 import { useGroceries } from "./groceryStore.js";
 import { GROCERY_CATS } from "./data/groceries.js";
-import { groceryWeek, groceryMacros, groupGroceries, toggleItem, toggleDone, resetWeek } from "./engine/groceries.js";
-import { foodPhase } from "./engine/foodWeek.js";
+import { groceryWeek, labelCount, groupGroceries, toggleItem, toggleDone, resetWeek } from "./engine/groceries.js";
+import { foodPhase, weekAverage } from "./engine/foodWeek.js";
+import StorageGuide from "./StorageGuide.jsx";
 import { useLabelScan, ScanStatus } from "./ScanLabel.jsx";
 import { useProfile } from "../profile/store.js";
-import { useTargets } from "../coach.js";
+import { useTargets, useFoodWeek } from "../coach.js";
 import { useLocal } from "../../lib/storage.js";
 import { today, weekStart, addDays, fmtShort } from "../../lib/dates.js";
 import { uid } from "../../lib/uid.js";
@@ -50,7 +51,6 @@ function ItemSheet({ initial, stores, onSave, onDelete, onClose }) {
         <button className="btn" disabled={scan.busy} onClick={scan.open}><Camera size={16} /> Fill from label photo</button>
         <ScanStatus scan={scan} />
         <div className="between small"><span>Exact values from the pack</span><Toggle on={f.exact} onChange={set("exact")} label="Exact values from the pack" /></div>
-        <Field label="Eaten per week (g)" hint="Only used for the kcal and protein per day."><NumInput value={f.use} onChange={set("use")} /></Field>
         <Field label="Group"><Chips value={f.staple ? "staple" : f.cat} onChange={(c) => setF((x) => ({ ...x, cat: c, staple: c === "staple" }))} options={Object.entries(GROCERY_CATS)} /></Field>
         <button className="btn primary" onClick={save}>Save</button>
         {onDelete && <button className="btn danger" onClick={onDelete}>Delete item</button>}
@@ -77,10 +77,12 @@ export default function GroceryPage() {
   const now = today();
   const { cutStart } = foodPhase(profile);
   // the list is the cut food, so compare it with the cut target even on the weekend before
-  const target = useTargets({ goal: "cut", iso: cutStart && cutStart > now ? cutStart : now });
+  const from = cutStart && cutStart > now ? cutStart : now;
+  const target = useTargets({ goal: "cut", iso: from });
+  const avg = weekAverage(useFoodWeek(from, "cut"));
   const [by, setBy] = useLocal("groceries.by", "cat");
   const [edit, setEdit] = useState(null);
-  const w = groceryWeek(g, now), m = groceryMacros(g.items);
+  const w = groceryWeek(g, now), m = labelCount(g.items);
   const used = [...new Set(g.items.map((i) => i.store).filter(Boolean))];
   const ws = weekStart(now);
   const save = (f) => { setG((x) => ({ ...x, items: x.items.some((i) => i.id === f.id) ? x.items.map((i) => (i.id === f.id ? f : i)) : [...x.items, f] })); setEdit(null); };
@@ -89,7 +91,7 @@ export default function GroceryPage() {
 
   return (
     <div className="stack area-food">
-      <PageHead eyebrow={`Week ${fmtShort(ws)} – ${fmtShort(addDays(ws, 6))}`} title="Groceries" right={<button className="btn sm primary" onClick={() => setEdit({ id: uid(), name: "", cat: "other", buy: "", use: null, kcal: null, p: null, staple: false, exact: false, brand: "", store: "" })}><Plus size={15} /> Add</button>} />
+      <PageHead eyebrow={`Week ${fmtShort(ws)} – ${fmtShort(addDays(ws, 6))}`} title="Groceries" right={<button className="btn sm primary" onClick={() => setEdit({ id: uid(), name: "", cat: "other", buy: "", kcal: null, p: null, staple: false, exact: false, brand: "", store: "" })}><Plus size={15} /> Add</button>} />
       <section className="card stack" style={{ gap: 12 }}>
         <div className="hstack">
           <div className="grow"><div className="h2">{w.done ? "Shopping done" : `${w.left} of ${w.total} left`}</div><div className="small muted">The ticks start fresh every Monday.</div></div>
@@ -97,8 +99,8 @@ export default function GroceryPage() {
         </div>
         <Bar value={w.total - w.left} max={w.total} color="var(--food)" thin />
         <div className="groc-sum">
-          <div><b className="big">~{num(m.kcal)}</b><span className="small muted">kcal a day, target {num(target.kcal)}</span></div>
-          <div><b className="big">~{num(m.p)} g</b><span className="small muted">protein a day, target {num(target.protein)} g</span></div>
+          <div><b className="big">~{num(avg.kcal)}</b><span className="small muted">kcal a day in the food plan, target {num(target.kcal)}</span></div>
+          <div><b className="big">~{num(avg.protein)} g</b><span className="small muted">protein a day, target {num(target.protein)} g</span></div>
         </div>
         <div className="xs muted">{m.exact === m.total ? "All items use values from the pack." : `${m.exact} of ${m.total} items use values from the pack, the rest (~) are estimates. Tap an item to add brand, store and label values.`}</div>
       </section>
@@ -114,6 +116,7 @@ export default function GroceryPage() {
           </section>
         ))}
       </div>
+      <StorageGuide />
       {edit && <ItemSheet initial={edit} stores={[...new Set([...used, ...STORES])]} onSave={save} onClose={() => setEdit(null)} onDelete={g.items.some((i) => i.id === edit.id) ? () => remove(edit.id) : null} />}
     </div>
   );
