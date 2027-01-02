@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Target, Scale, Cloud, Download, Upload, CalendarDays, Trash2, ChevronRight, Info, Copy, Clock, UtensilsCrossed, Bell, CloudSun, Wallet, Plane, ShoppingBag } from "lucide-react";
+import { Target, Scale, Cloud, Download, Upload, CalendarDays, Trash2, ChevronRight, Info, Copy, Clock, UtensilsCrossed, Bell, CloudSun, Wallet, Plane, ShoppingBag, ShoppingCart } from "lucide-react";
 import { PageHead, Field, toast, TimeInput } from "../../components/ui.jsx";
 import { go } from "../../app/router.js";
 import { useProfile } from "../profile/store.js";
@@ -100,6 +100,7 @@ export default function MorePage({ route }) {
     <div className="stack">
       <PageHead eyebrow="Settings" title="More" />
       <div className="card flush list">
+        <Row icon={ShoppingCart} title="Groceries" sub="Weekly shopping list to tick off" onClick={() => go("groceries")} />
         <Row icon={CloudSun} title="Weather" sub="By the hour · motorbike yes or no" onClick={() => go("weather")} />
         <Row icon={Wallet} title="Money" sub="Main numbers from Money Desk" onClick={() => go("money")} />
         <Row icon={Plane} title="Travel" sub="Cheapest flights, Thursday to Sunday" onClick={() => go("travel")} />

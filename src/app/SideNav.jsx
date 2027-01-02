@@ -1,5 +1,5 @@
 /* Laptop navigation: every page on its own, including what the phone keeps under More. */
-import { Home, Dumbbell, Flame, Moon, Target, UtensilsCrossed, Scale, Cloud, Bell, CalendarDays, CalendarSync, Archive, CloudSun, GraduationCap, Wallet, Plane, ShoppingBag, ListChecks, LayoutList } from "lucide-react";
+import { Home, Dumbbell, Flame, Moon, Target, UtensilsCrossed, Scale, Cloud, Bell, CalendarDays, CalendarSync, Archive, CloudSun, GraduationCap, Wallet, Plane, ShoppingBag, ListChecks, LayoutList, ShoppingCart } from "lucide-react";
 import { go } from "./router.js";
 
 const GROUPS = [
@@ -19,6 +19,7 @@ const GROUPS = [
     { to: "plan/cardio", label: "Cardio", Icon: Flame, color: "var(--cardio)" },
     { to: "routines", label: "Routines", Icon: Moon, color: "var(--mobility)" },
     { to: "plan/food", label: "Food", Icon: UtensilsCrossed, color: "var(--food)" },
+    { to: "groceries", label: "Groceries", Icon: ShoppingCart, color: "var(--food)" },
     { to: "more/body", label: "Weight", Icon: Scale, color: "var(--food)" },
   ],
   [

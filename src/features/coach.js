@@ -59,14 +59,17 @@ export function useCardioWeek(iso = today()) {
   return useMemo(() => cardioWeek(profile, training.plan, iso, cardio.overrides, cardio.moves), [profile, training.plan, iso, cardio.overrides, cardio.moves]);
 }
 
-export function useTargets() {
+/** opts.goal / opts.iso: targets for another goal and week (e.g. the cut before it starts). */
+export function useTargets({ goal: forGoal = null, iso = null } = {}) {
+  const now = today();
   const [profile] = useProfile();
   const [training] = useTraining();
   const [body] = useBody();
   const [nutrition] = useNutrition();
   return useMemo(() => {
     const weightKg = latestWeight(body, profile.weightKg);
-    const slots = cardioWeek(profile, training.plan);
+    const goal = forGoal || profile.goal;
+    const slots = cardioWeek({ ...profile, goal }, training.plan, iso || now);
     const exKcal = weeklyExerciseKcal({
       weightKg,
       liftSessions: training.plan?.days.length ?? profile.daysPerWeek,
@@ -76,11 +79,11 @@ export function useTargets() {
     });
     const t = computeTargets({
       sex: profile.sex, weightKg, heightCm: profile.heightCm, age: ageOf(profile), lifestyle: profile.lifestyle,
-      goal: profile.goal, weeklyExerciseKcal: exKcal, adjust: nutrition.kcalAdjust || 0,
+      goal, weeklyExerciseKcal: exKcal, adjust: nutrition.kcalAdjust || 0,
     });
     const rate = weeklyRate(body.weights || []);
-    return { ...t, weightKg, exKcal, rate, checkIn: checkIn(profile.goal, rate) };
-  }, [profile, training.plan, body, nutrition.kcalAdjust]);
+    return { ...t, weightKg, exKcal, rate, checkIn: checkIn(goal, rate) };
+  }, [profile, training.plan, body, nutrition.kcalAdjust, forGoal, iso, now]);
 }
 
 /** (Re)build training plan + meal plan from the current profile. */

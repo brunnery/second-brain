@@ -9,6 +9,38 @@ import { thuToSun, priceFromHtml, parsePrice, alertFor, flightWindows } from "..
 import { evalExpr, readMoneyDesk, currentPeriod } from "../features/money/engine/moneydesk.js";
 import { cityAt } from "../features/overview/engine/city.js";
 import { weekWeight, weightChange, weekTodos } from "../features/progress/engine/progress.js";
+import { GROCERIES } from "../features/nutrition/data/groceries.js";
+import { groceryWeek, groceryMacros, groupGroceries, toggleItem, toggleDone, resetWeek, isShoppingDay } from "../features/nutrition/engine/groceries.js";
+
+describe("groceries", () => {
+  const g0 = { items: GROCERIES, ticks: {}, done: {} };
+  const sat = "2027-01-02", sun = "2027-01-03", mon = "2027-01-04";
+  const all = GROCERIES.filter((i) => !i.staple).reduce((g, i) => toggleItem(g, sat, i.id), g0);
+  it("ticks hold for the week and start fresh on Monday", () => {
+    const g = toggleItem(g0, sat, "chicken");
+    expect(groceryWeek(g, sun).ticks.chicken).toBe(true);
+    expect(groceryWeek(g, mon).ticks.chicken).toBeUndefined();
+    expect(groceryWeek(toggleItem(g, sun, "chicken"), sat).ticks.chicken).toBeUndefined();
+  });
+  it("done when all is ticked without staples, or by the one tick", () => {
+    expect(groceryWeek(all, sat)).toMatchObject({ left: 0, done: true });
+    expect(groceryWeek(toggleItem(all, sat, "eggs"), sat).done).toBe(false);
+    const one = toggleDone(g0, sat);
+    expect(groceryWeek(one, sun).done).toBe(true);
+    expect(groceryWeek(toggleDone(one, sat), sat).done).toBe(false);
+    expect(groceryWeek(resetWeek(all, sat), sat)).toMatchObject({ done: false, left: groceryWeek(g0, sat).total });
+  });
+  it("old weeks are dropped", () => expect(Object.keys(toggleItem(toggleItem(g0, sat, "eggs"), "2027-06-05", "eggs").ticks)).toEqual(["2027-05-31"]));
+  it("macros per day, exact values counted", () => {
+    expect(groceryMacros([{ use: 700, kcal: 100, p: 10, exact: true }, { use: null, kcal: null, p: null }])).toEqual({ kcal: 100, p: 10, exact: 1, total: 2 });
+  });
+  it("groups by store, unknown last, nothing lost", () => {
+    const items = GROCERIES.map((i) => (i.id === "eggs" ? { ...i, store: "Coop" } : i));
+    expect(groupGroceries(items, "store").map((x) => x[0])).toEqual(["Coop", "No store yet"]);
+    expect(groupGroceries(items).flatMap((x) => x[1])).toHaveLength(GROCERIES.length);
+  });
+  it("box only on the weekend", () => expect([sat, sun, mon].map(isShoppingDay)).toEqual([true, true, false]));
+});
 
 const day = (patch = {}) => Array.from({ length: 24 }, (_, h) => ({ h, temp: 8, prob: 5, mm: 0, ...(patch[h] || {}) }));
 describe("motorbike rule", () => {

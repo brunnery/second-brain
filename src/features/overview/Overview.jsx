@@ -23,6 +23,8 @@ import { dayForDate } from "../training/engine/plan.js";
 import { routineMinutes } from "../routines/programs.js";
 import { useCardioWeek, timesFor } from "../coach.js";
 import { TRAINING_KINDS } from "../training/engine/kinds.js";
+import { useGroceries } from "../nutrition/groceryStore.js";
+import { groceryWeek, toggleDone, isShoppingDay } from "../nutrition/engine/groceries.js";
 import { foodDay, foodPhase } from "../nutrition/engine/foodWeek.js";
 import { movingAverage } from "../nutrition/engine/nutrition.js";
 import { useWeather } from "../weather/useWeather.js";
@@ -81,12 +83,14 @@ function Hero({ now, hour, profile, wx }) {
 function Ticks({ now }) {
   const x = useDay(now), rt = useRoutineToday(now);
   const [sheet, setSheet] = useState(null);
+  const [groceries, setGroceries] = useGroceries();
   const name = x.noTraining ? "No training" : TRAINING_KINDS[x.kind]?.name || x.day?.name;
   const ticks = [
     [name || "Rest day", x.trained || x.noTraining, x.toggleTrained, "var(--train)"],
     ["Cardio", x.logs.length > 0 || x.noCardio, () => (x.noCardio ? x.setNoCardio(false) : setSheet("cardio")), "var(--cardio)"],
     ...(rt.routine ? [[rt.routine.name, rt.done, rt.toggle, "var(--mobility)"]] : []),
     ["Creatine", x.creatine, x.toggleCreatine, "var(--money)"], ["Food logged", x.foodLogged, x.toggleFood, "var(--good)"],
+    ...(isShoppingDay(now) ? [["Groceries", groceryWeek(groceries, now).done, () => setGroceries((g) => toggleDone(g, now)), "var(--food)"]] : []),
     ["Weight", x.kg != null, () => setSheet("weight"), "var(--food)"],
   ];
   return (

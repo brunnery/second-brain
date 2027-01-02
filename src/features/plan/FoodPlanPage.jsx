@@ -2,12 +2,16 @@
 import { useState } from "react";
 import { PageHead, Seg } from "../../components/ui.jsx";
 import { useProfile } from "../profile/store.js";
-import { BOXES, COOK_STEPS, SHOPPING } from "../nutrition/data/foodWeek.js";
+import { BOXES, COOK_STEPS } from "../nutrition/data/foodWeek.js";
+import { useGroceries } from "../nutrition/groceryStore.js";
+import { groupGroceries } from "../nutrition/engine/groceries.js";
+import { go } from "../../app/router.js";
 import { foodDay, foodPhase } from "../nutrition/engine/foodWeek.js";
 import { today, addDays, weekDays, dayIdx, fmtShort, WEEKDAYS_LONG } from "../../lib/dates.js";
 
 export default function FoodPlanPage({ date }) {
   const [profile] = useProfile();
+  const [groceries] = useGroceries();
   const now = foodPhase(profile);
   const iso = date || today();
   // cooking on the weekend before the cut is already for the cut
@@ -44,10 +48,10 @@ export default function FoodPlanPage({ date }) {
               ))}
             </section>
             <section className="card">
-              <h2 className="h2">Shopping, once a week</h2>
+              <div className="card-head"><h2 className="h2">Shopping, once a week</h2><button type="button" className="btn sm ghost" onClick={() => go("groceries")}>Open groceries</button></div>
               <div className="food-shop">
-                {SHOPPING.map(([cat, items]) => (
-                  <div key={cat}><h3 className="h3">{cat}</h3>{items.map(([n, q]) => <div key={n} className="between small"><span>{n}</span><span className="muted">{q}</span></div>)}</div>
+                {groupGroceries(groceries.items).map(([cat, items]) => (
+                  <div key={cat}><h3 className="h3">{cat}</h3>{items.map((x) => <div key={x.id} className="between small"><span>{x.name}</span><span className="muted">{x.buy}</span></div>)}</div>
                 ))}
               </div>
             </section>

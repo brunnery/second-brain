@@ -55,11 +55,3 @@ export const COOK_STEPS = [
   "Cool down fast, rice above all. Portion, label, and within about 2 h into the fridge (6 boxes, Mon–Wed) and freezer (4 boxes, Thu–Fri).",
   "Reheat until steaming hot all the way through.",
 ];
-
-export const SHOPPING = [
-  ["Meat", [["Chicken breast", "2 kg"], ["Lean mince 5 %", "800 g"], ["Chicken cold cuts", "250 g"]]],
-  ["Dairy and eggs", [["Quark or skyr for snacks", "4 × 500 g"], ["Skyr, plain", "1 kg"], ["Cottage cheese", "4 × 200 g"], ["Eggs", "12–15"]]],
-  ["Frozen", [["Asia mix", "1 kg"], ["Broccoli mix", "750 g"], ["Mediterranean mix", "750 g"]]],
-  ["Bread and fruit", [["Wholegrain toast", "1 pack"], ["Bananas", "1 kg"]]],
-  ["Only when nearly empty", [["Rice", "450 g a week"], ["Pasta", "300 g a week"], ["Passata", "500 g a week"], ["Oats", "150 g a week"], ["Frozen berries", "1 pack per 2 weeks"], ["Clear whey", "180 g a week"], ["Teriyaki or soy, spices, honey", ""]]],
-];

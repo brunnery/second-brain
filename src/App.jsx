@@ -20,6 +20,7 @@ import UniPage from "./features/uni/UniPage.jsx";
 import TravelPage from "./features/travel/TravelPage.jsx";
 import MoneyDeskPage from "./features/money/MoneyDeskPage.jsx";
 import ProgressPage from "./features/progress/ProgressPage.jsx";
+import GroceryPage from "./features/nutrition/GroceryPage.jsx";
 import BuyPage from "./features/buy/BuyPage.jsx";
 import { useFeedSnapshot, useMigrations } from "./features/coach.js";
 
@@ -33,8 +34,8 @@ const TABS = [
 ];
 
 /* Dec 2026: hub pages; on the phone weather, money, travel and to buy are opened from More */
-const HUB = { days: DaysPage, week: WeekPage, weather: WeatherPage, uni: UniPage, travel: TravelPage, money: MoneyDeskPage, progress: ProgressPage, buy: BuyPage };
-const UNDER_MORE = ["weather", "money", "travel", "buy"];
+const HUB = { days: DaysPage, week: WeekPage, weather: WeatherPage, uni: UniPage, travel: TravelPage, money: MoneyDeskPage, progress: ProgressPage, buy: BuyPage, groceries: GroceryPage };
+const UNDER_MORE = ["weather", "money", "travel", "buy", "groceries"];
 
 /* a date from the address, or null */
 const isoOf = (x) => (/^\d{4}-\d{2}-\d{2}$/.test(x || "") ? x : null);

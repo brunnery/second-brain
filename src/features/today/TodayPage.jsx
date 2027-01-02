@@ -2,11 +2,13 @@
    creatine, body weight and optional manual cardio. Portions live under More.
    Dec 2026: the day strip on top lets you go back to earlier days of this week and fix or add things. */
 import { useState } from "react";
-import { Play, Check, Moon, Pill, Scale, Dumbbell, Flame, ChevronRight, Trash2, Utensils } from "lucide-react";
+import { Play, Check, Moon, Pill, Scale, Dumbbell, Flame, ChevronRight, Trash2, Utensils, ShoppingCart } from "lucide-react";
 import { useTraining } from "../training/store.js";
 import { useCardio } from "../cardio/store.js";
 import { useBody } from "../body/store.js";
 import { TRAINING_KINDS, kindOfDay } from "../training/engine/kinds.js";
+import { useGroceries } from "../nutrition/groceryStore.js";
+import { groceryWeek, toggleDone, isShoppingDay } from "../nutrition/engine/groceries.js";
 import { useProfile } from "../profile/store.js";
 import { movingAverage } from "../nutrition/engine/nutrition.js";
 import { CARDIO_TYPES, workoutById } from "../cardio/data/cardio.js";
@@ -47,6 +49,8 @@ function PhoneToday() {
   const [cardio] = useCardio();
   const [body] = useBody();
   const [profile] = useProfile();
+  const [groceries, setGroceries] = useGroceries();
+  const shop = groceryWeek(groceries, today());
   const [picked, setPicked] = useState(null); // null = today; else an earlier day of this week
   const now = today();
   const editable = editableDays(now);
@@ -200,6 +204,19 @@ function PhoneToday() {
         <span className="hstack small" style={{ gap: 8 }}><Utensils size={16} color="var(--good)" /> Food logged</span>
         <CheckBox on={foodLogged} label="Food logged" onClick={toggleFood} />
       </div>
+
+      {/* weekly groceries — only on the weekend, one tick for the whole week */}
+      {isShoppingDay(d) && (
+        <div className="card tight hstack area-food">
+          <span className="icon-tile"><ShoppingCart size={18} /></span>
+          <button className="grow" style={{ background: "none", border: 0, color: "inherit", textAlign: "left", padding: 0, cursor: "pointer" }} onClick={() => go("groceries")}>
+            <div className="eyebrow">Once a week <ChevronRight size={11} style={{ verticalAlign: -1 }} /></div>
+            <div className="h3">Groceries</div>
+            <div className="xs muted">{shop.done ? "Done for this week" : `${shop.left} of ${shop.total} left, tap for the list`}</div>
+          </button>
+          <CheckBox on={shop.done} label="Weekly groceries done" onClick={() => setGroceries((g) => toggleDone(g, d))} />
+        </div>
+      )}
 
       {/* weight */}
       <div className="card tight hstack area-food">

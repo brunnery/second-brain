@@ -138,3 +138,14 @@
 /* slim, dark scrollbars (Windows shows thick light ones otherwise) */
 .sidenav { scrollbar-width: none; }
 html { scrollbar-width: thin; scrollbar-color: var(--line-strong) var(--bg); }
+
+/* groceries */
+.groc-row { padding: 6px 14px; }
+.groc-row[data-on] .groc-open { opacity: .45; }
+.groc-row[data-on] .groc-name { text-decoration: line-through; }
+.groc-open { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; min-height: var(--tap); padding: 0; border: 0; background: none; color: inherit; text-align: left; }
+.groc-open > .grow { display: grid; min-width: 0; }
+.groc-name { font-weight: 600; }
+.groc-val { flex: none; color: var(--muted); font-size: 12px; line-height: 1.4; text-align: right; }
+.groc-sum { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.groc-sum > div { display: grid; gap: 2px; }
